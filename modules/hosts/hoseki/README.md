@@ -1,0 +1,87 @@
+# hoseki
+
+Linode VPS (us-central) running Traefik, Paperless, Grist, Filebrowser and fail2ban
+behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
+
+| File | What it is |
+|------|-----------|
+| `hoseki.nix` | NixOS host: feature imports, agenix host key, SSH keys |
+| `hardware.nix` | Linode disk/serial/GRUB layout |
+| `linode.nix` | VM, disks, boot config, Cloudflare DNS (`nix run .#hoseki`) |
+| `storage.nix` | Backup bucket + restic key, separate state (`nix run .#hoseki-storage`) |
+
+## Prerequisites
+
+- A workstation (phos/wsl/wonderland) importing the `secrets` module, so
+  `/run/agenix/linode` and `/run/agenix/cloudapi` exist. The tofu wrappers read them.
+- The YubiKey (master identity for `agenix edit` / `agenix rekey`).
+- `nix develop` (or direnv) for `agenix` and `just`.
+- The NixOS base image `private/40106193` in the Linode account.
+
+## First deploy
+
+All commands run from the repo root.
+
+1. **Storage (once ever).** The bucket has `prevent_destroy` and its own state, so it lives on when the VM is rebuilt.
+   ```sh
+   nix run .#hoseki-storage
+   (cd hoseki-storage && tofu output -raw restic_access_key; echo; tofu output -raw restic_secret_key)
+   ```
+2. **Backup secrets.** Write the keys from step 1 into `resticEnv`, and a new repo password into
+   `resticPass`. Store a copy of that password **somewhere off the server**.
+   ```sh
+   agenix edit modules/services/server/backup/resticEnv.age   # AWS_ACCESS_KEY_ID=… / AWS_SECRET_ACCESS_KEY=…
+   agenix edit modules/services/server/backup/resticPass.age
+   ```
+   Other secrets you need: `traefik/cfTraefik.age`, `paperless/paperpass.age`, `grist/grist{Env,Auth}.age`.
+3. **VM + DNS.**
+   ```sh
+   nix run .#hoseki            # creates the Linode, disks, boot config, A + wildcard CNAME
+   dig +short dragonslibrary.xyz   # → the VM's IP
+   ```
+4. **Host key.** Secrets are decrypted with `cinnabar`'s `~/.ssh/id_ed25519` on the VM. If its
+   pubkey differs from `age.rekey.hostPubkey` in `hoseki.nix`, update that value and rekey:
+   ```sh
+   ssh cinnabar@<ip> cat ~/.ssh/id_ed25519.pub
+   agenix rekey && git add .secrets/hoseki
+   ```
+5. **Deploy.** Builds on the VM and switches.
+   ```sh
+   just deploy hoseki cinnabar <ip>
+   just activate hoseki cinnabar <ip>   # only if the old image's systemd makes `deploy` fail
+   ```
+6. **Verify.**
+   ```sh
+   ssh cinnabar@<ip>
+   systemctl --failed
+   journalctl -u traefik | grep -i acme           # wildcard cert issued
+   sudo systemctl start restic-backups-hoseki      # first backup: initialises the repo
+   sudo restic-hoseki snapshots
+   ```
+   Then open `docs.`, `sheets.`, and `files.dragonslibrary.xyz` and create the admin accounts.
+
+## Day-to-day
+
+- Config change: `just deploy hoseki cinnabar <ip>`
+- Infra change: `nix run .#hoseki.plan`, then `nix run .#hoseki`
+- Rebuild the VM from scratch: `nix run .#hoseki.destroy`, then steps 3–6. The storage stays.
+  Restore Paperless with `paperless-manage document_importer <dir>`.
+
+## TODO
+
+- [ ] **Drop the hardcoded `root_pass`** in `linode.nix`. Generate it with a `random_password`
+      resource or pass in `authorized_keys`, since Lish console login uses it.
+- [ ] **Make the base image reproducible.** `private/40106193` is a manual upload. Build it from
+      this flake (`system.build.images.linode`) and add an upload step.
+- [ ] **Decrypt secrets with the SSH host key.** Point `age.identityPaths` at
+      `/etc/ssh/ssh_host_ed25519_key` instead of a user key baked into the image.
+- [ ] **Back up the tofu state.** `./hoseki` and `./hoseki-storage` exist on one machine only
+      (gitignored). Move them to an S3 backend in the backup bucket, or copy them somewhere safe.
+- [ ] **Add a tofu `output` for the VM IP** so steps 3–5 don't need `dig`.
+- [ ] **Add a Linode Cloud Firewall** (22/80/443 only) as a second layer under the NixOS firewall.
+- [ ] **Alert on failure.** Add `OnFailure=` (ntfy/email) for `restic-backups-hoseki` and failed units.
+- [ ] **Rehearse a restore.** Run a test restore of Paperless and Grist from restic.
+- [ ] **Configure fail2ban.** Right now it runs only the default sshd jail. Add a Traefik
+      auth/404 jail, or keep the defaults on purpose.
+- [ ] **Decide on updates.** Choose between `system.autoUpgrade` and a scheduled `just up` + deploy routine.
+- [ ] **Clean up `server-tools`.** `lazydocker` has no Docker on this host.
