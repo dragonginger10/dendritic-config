@@ -14,18 +14,8 @@
 
   imports = [ inputs.pkgs-by-name.flakeModule ];
 
-  perSystem =
-    { config, system, ... }:
-    {
-      pkgsDirectory = inputs.packages;
-      # _module.args.pkgs = import inputs.nixpkgs {
-      #   inherit system;
-      #   overlays = [
-      #     (final: prev: {
-      #       local = config.packages;
-      #     })
-      #   ];
-      # };
-    };
+  perSystem = {
+    pkgsDirectory = inputs.packages;
+  };
 
 }
