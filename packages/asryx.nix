@@ -1,128 +1,139 @@
-# package.nix
 {
   lib,
   stdenv,
   fetchFromGitHub,
+  fetchurl,
   cmake,
   ninja,
-  pkg-config,
   makeWrapper,
-  git,
-  # Runtime dependencies
+  bash,
+  curl,
+  libnotify,
   pipewire,
   alsa-utils,
   wl-clipboard,
   xclip,
-  libnotify,
-  # Optional: choose audio/clipboard backend
-  withPipewire ? true,
-  withAlsa ? true,
-  withWayland ? true,
-  withX11 ? true,
+  nix-update-script,
 }:
 
 let
-  # Pin whisper.cpp version - update this hash to match the pinned commit
-  # used by asryx's install script (check scripts/install for WHISPER_CPP_SHA)
+  # Pinned in upstream's package/lib/deps/whisper-cpp.sh (DEP_REV).
   whisper-cpp-src = fetchFromGitHub {
     owner = "ggml-org";
     repo = "whisper.cpp";
-    # TODO: Replace with the exact pinned commit from asryx's install script
-    # Check: grep -i 'sha\|commit\|pin' scripts/install
-    rev = "v1.8.6";
-    hash = "sha256-gwf1wQM4tgW/qfSZzV1tJ0cB7kONeLN/5g3mSfyvbCo=";
+    rev = "fc674574ca27cac59a15e5b22a09b9d9ad62aafe";
+    hash = "sha256-UFp62iUGrB57WZc3/N+L/8+NSeagan9ftAoTz6Yzqlk=";
   };
-  pname = "asryx";
-  version = "1.8.6"; # Update to match actual version/tag
+
+  # Pinned in upstream's package/lib/_constants.sh (ASRYX_VAD_MODEL_*).
+  vad-model = fetchurl {
+    url = "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v6.2.0.bin";
+    hash = "sha256-KqJpt4XutTqCmDogUB3ffB2cSOM6tjpBORrGyff7aYc=";
+  };
+
+  # Tools asryx shells out to at runtime.
+  runtimePath = lib.makeBinPath [
+    bash
+    curl # whisper.cpp's model downloader
+    pipewire # pw-record
+    alsa-utils # arecord (fallback)
+    wl-clipboard # wl-copy
+    xclip # X11 fallback
+    libnotify # notify-send
+  ];
 in
-stdenv.mkDerivation rec {
-  inherit pname version;
+stdenv.mkDerivation (finalAttrs: {
+  pname = "asryx";
+  version = "2.0.1";
+  __structuredAttrs = true;
+  strictDeps = true;
 
   src = fetchFromGitHub {
     owner = "rccyx";
     repo = "asryx";
-    # TODO: Pin to a specific commit or tag
-    rev = "v${version}";
-    hash = "sha256-XbIoAHcYidoihPQlc0FOR6URB4hm0HnOColPhXp+M2c=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-8D+p3+oRX/N76h6hNiQFbF809mn86Sbn25lAWKcUsx4=";
   };
 
   nativeBuildInputs = [
     cmake
     ninja
-    pkg-config
     makeWrapper
-    git
   ];
 
-  # whisper.cpp needs to be available at build time
-  # The project builds whisper.cpp as an embedded library
-  postUnpack = ''
-    # Place whisper.cpp source where the build system expects it
-    cp -r ${whisper-cpp-src} $sourceRoot/whisper.cpp
-    chmod -R a+rw $sourceRoot/whisper.cpp
-  '';
+  # Upstream expects a mutable whisper.cpp checkout under ~/.local/share/asryx
+  # (created by its install script). Point it at the Nix store instead:
+  #  - build against the pinned whisper.cpp source,
+  #  - look for the downloader and quantizer under $out/share/asryx/whisper.cpp,
+  #  - download models straight into ~/.local/share/asryx/models (writable),
+  #  - read the VAD model from the store,
+  #  - drop -march=native so the binary is reproducible and portable.
+  postPatch = ''
+    substituteInPlace CMakeLists.txt \
+      --replace-fail '"$ENV{HOME}/.local/share/asryx/deps/whisper.cpp"' '"${whisper-cpp-src}"' \
+      --replace-fail 'target_compile_options(asryx PRIVATE -march=native)' ""
 
-  #If the project uses a Makefile instead of CMake at the top level,
-  #override the build phase:
-  buildPhase = ''
-    runHook preBuild
+    substituteInPlace src/model/store.cpp \
+      --replace-fail \
+        'return dir / std::string(constants::paths::VAD_MODEL_FILE);' \
+        '(void)dir; return std::filesystem::path("${vad-model}");' \
+      --replace-fail \
+        'return platform::get_home_relative_path(std::string(constants::paths::whisper_checkout_rel));' \
+        'return yx::ok(std::filesystem::path("${placeholder "out"}/share/asryx/whisper.cpp"));' \
+      --replace-fail \
+        'return source_dir / "models" / ("ggml-" + name + ".bin");' \
+        '(void)source_dir; return model_dir().value_or(std::filesystem::path{"/tmp"}) / ("ggml-" + name + ".bin");'
 
-    # Build whisper.cpp as a static library first
-    cmake -S whisper.cpp -B whisper.cpp/build \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DBUILD_SHARED_LIBS=OFF \
-      -DWHISPER_BUILD_EXAMPLES=OFF \
-      -DWHISPER_BUILD_TESTS=OFF
-
-    # Build asryx linking against whisper.cpp
-    cmake -S ${src} -B build  \
-      -DASRYX_WHISPER_SOURCE_DIR=whisper.cpp
-
-    runHook postBuild
-  '';
-
-  installPhase = ''
-    runHook preInstall
-    install -Dm755 build/asryx $out/bin/asryx
-    runHook postInstall
+    substituteInPlace src/model/model.cpp \
+      --replace-fail 'std::filesystem::exists(*source_dir / ".git")' 'std::filesystem::exists(*downloader)' \
+      --replace-fail \
+        'R"(cd "$1" && bash ./models/download-ggml-model.sh "$2")"' \
+        'R"(mkdir -p "$3" && bash "$1/models/download-ggml-model.sh" "$2" "$3")"' \
+      --replace-fail \
+        'source_dir->string(), name});' \
+        'source_dir->string(), name, store::model_dir().value_or(std::filesystem::path{"/tmp"}).string()});'
   '';
 
   cmakeFlags = [
-    "-GNinja"
-    # If the project has a CMakeLists.txt that references whisper.cpp path:
-    "-DWHISPER_CPP_DIR=whisper.cpp"
+    (lib.cmakeBool "GGML_NATIVE" false)
   ];
 
-  # # Wrap the binary to ensure runtime tools are available in PATH
-  # postFixup = let
-  #   runtimePath = lib.makeBinPath (
-  #     lib.optionals withPipewire [ pipewire ]
-  #     ++ lib.optionals withAlsa [ alsa-utils ]
-  #     ++ lib.optionals withWayland [ wl-clipboard ]
-  #     ++ lib.optionals withX11 [ xclip ]
-  #     ++ [ libnotify ]
-  #   );
-  # in ''
-  #   wrapProgram $out/bin/asryx \
-  #     --prefix PATH : "${runtimePath}"
-  # '';
+  installPhase = ''
+    runHook preInstall
 
-  meta = with lib; {
-    description = "Native C++ ASR binary for Linux using whisper.cpp";
+    install -Dm755 asryx -t $out/bin
+    install -Dm755 bin/whisper-quantize -t $out/share/asryx/whisper.cpp/build/bin
+    install -Dm755 ${whisper-cpp-src}/models/download-ggml-model.sh \
+      -t $out/share/asryx/whisper.cpp/models
+
+    runHook postInstall
+  '';
+
+  postFixup = ''
+    wrapProgram $out/bin/asryx --prefix PATH : ${runtimePath}
+  '';
+
+  passthru = {
+    inherit whisper-cpp-src vad-model;
+    updateScript = nix-update-script { };
+  };
+
+  meta = {
+    description = "Native C++ speech-to-clipboard toggle for Linux, built on whisper.cpp";
     longDescription = ''
-      asryx is a native C++ ASR binary for Linux. It builds locally against a
-      pinned whisper.cpp source tree, records audio through the active Linux
-      audio stack, runs recognition in-process, writes the transcript to the
-      active clipboard backend, emits desktop notifications, and removes
-      runtime artifacts after completion.
+      asryx records audio through the active Linux audio stack, runs
+      whisper.cpp recognition in-process, copies the transcript to the
+      clipboard and emits a desktop notification. First invocation starts
+      recording; the second stops, transcribes and copies.
 
-      The program is a simple toggle: first invocation starts recording,
-      second invocation stops, transcribes, and copies to clipboard.
+      Install a model once with `asryx --model install base.en`; models are
+      stored in ~/.local/share/asryx/models.
     '';
     homepage = "https://github.com/rccyx/asryx";
-    license = licenses.asl20;
-    platforms = platforms.linux;
+    changelog = "https://github.com/rccyx/asryx/releases/tag/${finalAttrs.src.tag}";
+    license = lib.licenses.asl20;
     maintainers = with lib.maintainers; [ dragonginger ];
     mainProgram = "asryx";
+    platforms = lib.platforms.linux;
   };
-}
+})

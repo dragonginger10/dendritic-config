@@ -21,6 +21,7 @@
         eldritch-cursors
         wallpaperengine
 
+        asryx
         dev
         gaming
         media
