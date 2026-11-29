@@ -17,6 +17,10 @@
         stylix = {
           enable = true;
           base16Scheme = "${pkgs.base16-schemes}/share/themes/${config.preferences.theme}.yaml";
+          fonts.monospace = {
+            package = pkgs.nerd-fonts.fira-code;
+            name = "FiraCode Nerd Font Mono";
+          };
         };
       };
     homeManager.stylix = {
