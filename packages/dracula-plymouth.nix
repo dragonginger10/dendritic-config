@@ -6,7 +6,7 @@
 }:
 stdenvNoCC.mkDerivation {
   pname = "plymouth-dracula-theme";
-  version = "alpha";
+  version = "0-unstable-2021-01-14";
 
   src = fetchFromGitHub {
     owner = "dracula";
