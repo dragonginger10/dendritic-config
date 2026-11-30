@@ -1,0 +1,61 @@
+name: Update packages
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC, after the flake.lock update
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  # Every packages/<name>.nix that declares a passthru.updateScript.
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "packages=$(grep -l updateScript packages/*.nix | xargs -n1 basename -s .nix | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: discover
+    if: needs.discover.outputs.packages != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.discover.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - name: Run nix-update
+        env:
+          PKG: ${{ matrix.package }}
+        run: |
+          args=()
+          # Packages that track a branch (no upstream releases) say so in
+          # their updateScript; nix-update can't read that, so mirror it here.
+          if grep -qE -- '--version=branch|unstableGitUpdater' "packages/$PKG.nix"; then
+            args+=(--version=branch)
+          fi
+          nix shell --inputs-from . nixpkgs#nix-update -c \
+            nix-update -f .github/update-packages.nix "$PKG" "${args[@]}" --write-commit-message "$RUNNER_TEMP/msg"
+          if [ -s "$RUNNER_TEMP/msg" ]; then
+            echo "TITLE=$(head -n1 "$RUNNER_TEMP/msg")" >> "$GITHUB_ENV"
+          else
+            echo "TITLE=$PKG: update" >> "$GITHUB_ENV"
+          fi
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          # See update-flake-lock.yml: a PAT is needed for CI to run on the PR.
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+          branch: update/${{ matrix.package }}
+          delete-branch: true
+          title: ${{ env.TITLE }}
+          commit-message: ${{ env.TITLE }}
+          body: Automated update by `nix-update`. CI builds the new version.
+          labels: dependencies

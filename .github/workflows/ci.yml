@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Formatting, statix, nufmt, ripsecrets, treefmt and the flake-file
+  # staleness check (is flake.nix up to date with the module inputs?).
+  flake-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - run: nix flake check -L
+
+  # Hosts and packages are discovered from the flake / packages/ dir, so
+  # adding a host or package needs no change here.
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      hosts: ${{ steps.list.outputs.hosts }}
+      packages: ${{ steps.list.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - id: list
+        run: |
+          echo "hosts=$(nix eval --json .#nixosConfigurations --apply builtins.attrNames)" >> "$GITHUB_OUTPUT"
+          echo "packages=$(for f in packages/*.nix; do basename "$f" .nix; done | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  # Evaluate (don't build) every host: catches a shared-module change that
+  # breaks a host you aren't on. Full system builds don't fit a free runner.
+  eval-host:
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        host: ${{ fromJSON(needs.discover.outputs.hosts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - run: nix eval --raw --show-trace .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel.drvPath
+
+  eval-home:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - run: |
+          for user in $(nix eval --json .#homeConfigurations --apply builtins.attrNames | jq -r '.[]'); do
+            echo "::group::$user"
+            nix eval --raw --show-trace ".#homeConfigurations.$user.activationPackage.drvPath"
+            echo "::endgroup::"
+          done
+
+  # Actually build the custom derivations in packages/.
+  build-package:
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.discover.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - run: nix build -L .#${{ matrix.package }}
