@@ -9,6 +9,9 @@
       hooks = {
         nixfmt.enable = true;
         statix.enable = true;
+        # Blocks commits that contain tokens/keys (e.g. a decrypted secret or
+        # a Linode token pasted into a module).
+        ripsecrets.enable = true;
         nufmt = {
           enable = true;
           types = [ "file" ];

@@ -22,6 +22,7 @@
         wallpaperengine
 
         asryx
+        desko
         dev
         gaming
         media

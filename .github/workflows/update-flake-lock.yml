@@ -1,0 +1,27 @@
+name: Update flake.lock
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/update-flake-lock@main
+        with:
+          # PRs opened with the default GITHUB_TOKEN don't trigger CI.
+          # Add a fine-grained PAT (contents + pull-requests: write) as the
+          # FLAKE_UPDATE_TOKEN repo secret so CI runs on the update PR.
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || github.token }}
+          branch: update/flake-lock
+          pr-title: "flake.lock: update"
+          commit-msg: "flake.lock: update"
+          pr-labels: dependencies
