@@ -16,6 +16,7 @@
         vm
 
         desktop
+        automount
         displayManager
         niri
         eldritch-cursors
