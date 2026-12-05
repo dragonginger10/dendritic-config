@@ -20,9 +20,9 @@
         displayManager
         niri
         eldritch-cursors
-        wallpaperengine
 
         asryx
+        ai
         desko
         dev
         gaming

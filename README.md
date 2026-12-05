@@ -8,7 +8,7 @@ My NixOS and Home-Manager configuration monorepo. Covers a Wayland-first desktop
 |------|-------|
 | Shell & CLI | Nushell, Starship (eldritch theme), Zoxide, Carapace, Tmux, Eza, Direnv, Fastfetch |
 | Editor | Neovim (nixvim) — LSP, Treesitter, Telescope, Blink completions; Micro |
-| Desktop | Niri + Noctalia shell, which-key launcher menus, Stylix theming, Ghostty, linux-wallpaperengine, Plymouth splash |
+| Desktop | Niri + Noctalia shell, which-key launcher menus, Stylix theming, Ghostty, Plymouth splash |
 | Gaming | Steam + Proton + SteamTinkerLaunch, Gamemode, GPU Screen Recorder, CloneHero, Prism Launcher |
 | Apps | Zen Browser, Mattermost, Antra, Calibre, Proton apps, media tools (ani-cli, yt-dlp, twitch), Flatpak |
 | Dev tooling | Claude Code, opencode, devenv, lazygit |
@@ -40,7 +40,7 @@ dendritic-config/
 
 This repo uses the [dendritic](https://github.com/mightyiam/dendritic) pattern with [import-tree](https://github.com/vic/import-tree): every `.nix` file under `modules/` is loaded automatically as its own flake-parts module. There are no import lists to maintain, and any path containing `/_` is skipped (handy for work in progress).
 
-**Features, not file types.** Modules are grouped by what they do rather than by kind. A feature is a single file or directory that declares everything it needs — its NixOS side, its Home-Manager side, unfree allowances, flake inputs, and packages. For example, `media` adds a set of user apps, while `wallpaperengine` adds a user service plus the niri layer rule it needs.
+**Features, not file types.** Modules are grouped by what they do rather than by kind. A feature is a single file or directory that declares everything it needs — its NixOS side, its Home-Manager side, unfree allowances, flake inputs, and packages. For example, `media` adds a set of user apps, while `noctalia` adds the shell plus the niri layer rule and binds it needs.
 
 **Hosts compose features.** A host file holds hardware, networking, keys, and a list of features to import. Facts that belong to one machine, like where its Steam library lives, are set on that host.
 
@@ -88,7 +88,7 @@ In nushell, `use scripts/pkgs.nu` gives a `pkgs <host>` command that returns a t
 
 | Host | Type | DE / Compositor | Notable extras |
 |------|------|-----------------|----------------|
-| phos | Desktop | Niri + Noctalia (Wayland) | Gaming, GPU Screen Recorder, wallpaper engine, Claude Code |
+| phos | Desktop | Niri + Noctalia (Wayland) | Gaming, GPU Screen Recorder, Claude Code |
 | wonderland | Laptop | COSMIC | Slack, no gaming modules |
 | hoseki | Linode VPS | headless | Traefik, Paperless, Filebrowser, fail2ban |
 | mini | VM | LXQT + LightDM | Minimal config for testing |
