@@ -19,7 +19,7 @@
 
         home-manager.users.${config.preferences.user.name} = {
           imports = [ self.modules.homeManager.wallpaperengine ];
-          wallpaperengine.workshopDir = "${steamapps}/workshop/content/431960";
+          wallpaperengine.workshopDir = "${steamapps}/workshop/content/1304298628";
           services.linux-wallpaperengine.assetsPath = "${steamapps}/common/wallpaper_engine/assets";
         };
       };
