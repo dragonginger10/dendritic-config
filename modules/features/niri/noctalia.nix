@@ -33,6 +33,9 @@
             place-within-backdrop = true;
           }
         ];
+        # The backdrop sits behind each workspace's (opaque grey) background, so the
+        # workspace background must be transparent for the wallpaper to show through.
+        layout.background-color = "transparent";
 
         binds = {
           "Mod+Ctrl+L".spawn = msg "session lock";
