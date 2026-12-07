@@ -2,6 +2,7 @@
   lib,
   stdenvNoCC,
   fetchFromGitHub,
+  nix-update-script,
 }:
 
 stdenvNoCC.mkDerivation (finalAttrs: {
@@ -24,6 +25,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     sed -i "s@~\/.config\/fastfetch\/@$out\/@" $out/config.jsonc
     runHook postInstall
   '';
+
+  passthru.updateScript = nix-update-script {
+    # No releases upstream; follow the default branch.
+    extraArgs = [ "--version=branch" ];
+  };
 
   meta = {
     description = "A theme for the Ancient Ones! (fastfetch";

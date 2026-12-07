@@ -1,6 +1,7 @@
 {
   lib,
   fetchFromGitHub,
+  nix-update-script,
   stdenvNoCC,
   fontforge,
   python3,
@@ -63,6 +64,8 @@ stdenvNoCC.mkDerivation rec {
 
     runHook postInstall
   '';
+
+  passthru.updateScript = nix-update-script { };
 
   meta = {
     description = "Programming font that combines Noto Sans Mono and Noto Sans JP";

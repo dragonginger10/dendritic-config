@@ -2,6 +2,7 @@
   lib,
   appimageTools,
   fetchurl,
+  nix-update-script,
   makeDesktopItem,
   symlinkJoin,
 }:
@@ -36,6 +37,11 @@ symlinkJoin {
     wrapped
     desktopItem
   ];
+
+  passthru = {
+    inherit src version;
+    updateScript = nix-update-script { };
+  };
 
   meta = {
     description = "Modern relational spreadsheet with a Python data engine";
