@@ -25,7 +25,6 @@
         ai
         desko
         dev
-        fazelib
         gaming
         media
         proton

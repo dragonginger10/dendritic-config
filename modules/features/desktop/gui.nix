@@ -19,6 +19,7 @@
         mpv
         spotatui
         calibre
+        wl-clipboard
       ];
 
       programs = {
