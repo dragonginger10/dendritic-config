@@ -27,6 +27,7 @@
         dev
         gaming
         media
+        ollama
         proton
         printing
 
