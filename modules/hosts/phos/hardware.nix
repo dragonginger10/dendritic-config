@@ -83,6 +83,10 @@
       hardware = {
         cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
         keyboard.qmk.enable = true;
+        graphics = {
+          enable = true;
+          enable32Bit = true;
+        };
         bluetooth = {
           enable = true;
           powerOnBoot = true;
