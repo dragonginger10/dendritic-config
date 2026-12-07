@@ -4,7 +4,7 @@ $env.EDITOR = "nvim"
 
 # script for monday aim reports 
 export def aim [--keep(-k)] {
-    const report = '/home/dragon/Downloads/#Events by Locations_Full Data_data.csv'
+    let report = $nu.home-dir | path join 'Downloads' '#Events by Locations_Full Data_data.csv'
     let today = date now | format date '%Y-%m-%d'
 
     if (which aim-data | length) <= 0 {

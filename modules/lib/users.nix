@@ -9,7 +9,7 @@
     in
     {
       nixos."${username}" =
-        { lib, ... }:
+        { config, lib, ... }:
         {
           imports = [
             self.modules.generic.constants
@@ -22,7 +22,7 @@
           users.users.${username} = {
             isNormalUser = true;
             initialPassword = "password";
-            home = "/home/${username}";
+            inherit (config.preferences.user) home;
             extraGroups = [
               "storage"
               "audio"

@@ -39,12 +39,17 @@ in
               inputs.stylix.homeModules.stylix
               config.flake.modules.homeManager.nix
               (config.flake.modules.homeManager.${user} or { })
-              {
-                home = {
-                  username = user;
-                  homeDirectory = "/home/${user}";
-                };
-              }
+              config.flake.modules.generic.constants
+              (
+                { config, ... }:
+                {
+                  preferences.user.name = user;
+                  home = {
+                    username = user;
+                    homeDirectory = config.preferences.user.home;
+                  };
+                }
+              )
             ]
             ++ options.additionalModules;
           })
