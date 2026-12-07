@@ -24,20 +24,99 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
       - run: nix flake check -L
 
-  # Hosts and packages are discovered from the flake / packages/ dir, so
-  # adding a host or package needs no change here.
+  # Work out which packages actually need building. A package is only built
+  # when its file (or one of its dependents) changed; anything that affects
+  # how packages are evaluated (flake inputs, the package plumbing) builds
+  # all of them. Manual runs build everything.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.filter.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${BASE_SHA:-}" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            # Manual run or first push on a branch: no base to compare against.
+            changed_files=$(git ls-files)
+            all_packages=true
+          elif ! changed_files=$(git diff --name-only "$BASE_SHA"...HEAD 2>/dev/null); then
+            echo "Cannot diff against $BASE_SHA; checking every package." >&2
+            changed_files=$(git ls-files)
+            all_packages=true
+          else
+            all_packages=false
+            # Deleting or renaming a package can break packages that depend on it.
+            if git diff --name-status "$BASE_SHA"...HEAD -- packages/ | grep -qE '^[DR]'; then
+              all_packages=true
+            fi
+          fi
+
+          # Shared files that affect every package's evaluation or build.
+          while IFS= read -r file; do
+            case "$file" in
+              packages/*.nix) ;; # handled below
+              packages/*|flake.nix|flake.lock|modules/nix/*|modules/system/nix/unfree.nix|.github/update-packages.nix|.github/workflows/ci.yml)
+                all_packages=true ;;
+            esac
+          done <<< "$changed_files"
+
+          selected=()
+          if [ "$all_packages" = true ]; then
+            for file in packages/*.nix; do
+              selected+=("$(basename "$file" .nix)")
+            done
+          else
+            while IFS= read -r file; do
+              case "$file" in
+                packages/*.nix) selected+=("$(basename "$file" .nix)") ;;
+              esac
+            done <<< "$changed_files"
+
+            # One package can be an input to another (e.g. fazelib uses
+            # zlib-cli), so build the reverse dependency closure too.
+            i=0
+            while [ "$i" -lt "${#selected[@]}" ]; do
+              dep=${selected[$i]}
+              i=$((i + 1))
+              for file in packages/*.nix; do
+                name=$(basename "$file" .nix)
+                case " ${selected[*]} " in
+                  *" $name "*) continue ;;
+                esac
+                if grep -qF -- "$dep" "$file"; then
+                  selected+=("$name")
+                fi
+              done
+            done
+          fi
+
+          if [ "${#selected[@]}" -eq 0 ]; then
+            packages='[]'
+          else
+            packages=$(printf '%s\n' "${selected[@]}" | sort -u | jq -R . | jq -sc .)
+          fi
+
+          echo "Building packages: $packages"
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+
+  # Hosts are discovered from the flake, so adding a host needs no change here.
   discover:
     runs-on: ubuntu-latest
     outputs:
       hosts: ${{ steps.list.outputs.hosts }}
-      packages: ${{ steps.list.outputs.packages }}
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
       - id: list
         run: |
           echo "hosts=$(nix eval --json .#nixosConfigurations --apply builtins.attrNames)" >> "$GITHUB_OUTPUT"
-          echo "packages=$(for f in packages/*.nix; do basename "$f" .nix; done | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
 
   # Evaluate (don't build) every host: catches a shared-module change that
   # breaks a host you aren't on. Full system builds don't fit a free runner.
@@ -67,14 +146,16 @@ jobs:
             echo "::endgroup::"
           done
 
-  # Actually build the custom derivations in packages/.
+  # Actually build the custom derivations in packages/. The changes job
+  # narrows this to the packages a PR touched, so unrelated PRs skip it.
   build-package:
-    needs: discover
+    needs: changes
+    if: needs.changes.outputs.packages != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        package: ${{ fromJSON(needs.discover.outputs.packages) }}
+        package: ${{ fromJSON(needs.changes.outputs.packages) }}
     steps:
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
