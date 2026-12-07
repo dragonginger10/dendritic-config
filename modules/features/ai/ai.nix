@@ -53,7 +53,13 @@
       { pkgs, ... }:
       {
         # VRAM/GTT usage, clocks and per-process GPU load.
-        home.packages = [ pkgs.amdgpu_top ];
+        home.packages = with pkgs; [
+          amdgpu_top
+          vulkan-tools
+          mesa
+          clinfo
+          radeontop
+        ];
       };
   };
 }
