@@ -16,13 +16,13 @@
         mupdf
         feh
         nautilus
-        mpv
         spotatui
         calibre
         wl-clipboard
       ];
 
       programs = {
+        mpv.enable = true;
         ghostty = {
           enable = true;
           settings = {

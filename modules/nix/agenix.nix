@@ -26,9 +26,6 @@
       pkgs,
       ...
     }:
-    let
-      username = config.preferences.user.name;
-    in
     {
       imports = [
         (lib.mkAliasOptionModule [ "secrets" ] [ "age" "secrets" ])
@@ -45,7 +42,7 @@
 
       age = {
         identityPaths = [
-          "/home/${username}/.ssh/id_ed25519"
+          "${config.preferences.user.home}/.ssh/id_ed25519"
         ];
         rekey = {
           storageMode = "local";

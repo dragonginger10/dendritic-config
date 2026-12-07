@@ -16,7 +16,6 @@
       ];
 
       environment.systemPackages = with pkgs.local; [
-        zen-browser
         antra
         grist-desktop
       ];

@@ -2,7 +2,7 @@
   description = "Go development environment";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/release-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/release-26.11";
     flake-parts.url = "github:hercules-ci/flake-parts";
   };
 
@@ -15,21 +15,10 @@
       ];
 
       perSystem =
-        { pkgs, ... }:
+        { self', pkgs, ... }:
         {
-          devShells.default = pkgs.mkShellNoCC {
-            packages = with pkgs; [
-              go
-              gopls
-              gotools # goimports, godoc, ...
-              golangci-lint
-              just
-            ];
-
-            shellHook = ''
-              go version
-            '';
-          };
+          packages = import ./.nix/packages.nix { inherit self' pkgs; };
+          devShells.default = import ./.nix/shell.nix { inherit self' pkgs; };
         };
     };
 }

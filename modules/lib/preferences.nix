@@ -1,11 +1,18 @@
 let
   preferences =
-    { lib, ... }:
+    { config, lib, ... }:
     let
       inherit (lib) mkOption types;
     in
     {
       options.preferences = {
+        user.home = mkOption {
+          type = types.str;
+          default = "/home/${config.preferences.user.name}";
+          defaultText = lib.literalExpression ''"/home/''${config.preferences.user.name}"'';
+          description = "Home directory of the primary user. NixOS and standalone home-manager both read it.";
+        };
+
         user.name = mkOption {
           type = types.str;
           default = "dragon";

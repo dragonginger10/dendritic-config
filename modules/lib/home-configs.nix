@@ -14,6 +14,10 @@ in
       homeConfigType = submodule {
         options = {
           enable = lib.mkEnableOption "configuration";
+          system = mkOption {
+            type = str;
+            default = "x86_64-linux";
+          };
           additionalModules = mkOption {
             type = listOf attrs;
             default = [ ];
@@ -30,17 +34,22 @@ in
         user: options:
         if options.enable then
           (inputs.home-manager.lib.homeManagerConfiguration {
-            pkgs = inputs.nixpkgs.legacyPackages.x86_64-linux;
+            pkgs = inputs.nixpkgs.legacyPackages.${options.system};
             modules = [
               inputs.stylix.homeModules.stylix
               config.flake.modules.homeManager.nix
               (config.flake.modules.homeManager.${user} or { })
-              {
-                home = {
-                  username = user;
-                  homeDirectory = "/home/${user}";
-                };
-              }
+              config.flake.modules.generic.constants
+              (
+                { config, ... }:
+                {
+                  preferences.user.name = user;
+                  home = {
+                    username = user;
+                    homeDirectory = config.preferences.user.home;
+                  };
+                }
+              )
             ]
             ++ options.additionalModules;
           })

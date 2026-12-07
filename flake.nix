@@ -34,7 +34,7 @@
     import-tree.url = "github:denful/import-tree";
     nixos-wsl.url = "github:nix-community/NixOS-WSL";
     nixpkgs.url = "https://flakehub.com/f/NixOS/nixpkgs/0.1";
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05-small";
+    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11-small";
     nixvim = {
       url = "github:nix-community/nixvim";
       inputs.nixpkgs.follows = "nixpkgs";
