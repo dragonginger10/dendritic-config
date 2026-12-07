@@ -2,6 +2,7 @@
   lib,
   appimageTools,
   fetchurl,
+  nix-update-script,
   makeDesktopItem,
   runCommand,
   symlinkJoin,
@@ -56,6 +57,11 @@ symlinkJoin {
     desktopItem
     iconPkg
   ];
+
+  passthru = {
+    inherit src version;
+    updateScript = nix-update-script { };
+  };
 
   meta = {
     description = "Convert music links from streaming services into a local music library";

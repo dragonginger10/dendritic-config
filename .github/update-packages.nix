@@ -18,7 +18,12 @@ let
     config.allowUnfree = true;
   };
 in
-pkgs.lib.packagesFromDirectoryRecursive {
-  inherit (pkgs) callPackage;
-  directory = ../packages;
-}
+# A fixed point, so a package can take a sibling as an argument (fazelib needs
+# annas-archive-cli), the same way pkgs-by-name allows it in the flake.
+pkgs.lib.fix (
+  self:
+  pkgs.lib.packagesFromDirectoryRecursive {
+    callPackage = pkgs.lib.callPackageWith (pkgs // self);
+    directory = ../packages;
+  }
+)

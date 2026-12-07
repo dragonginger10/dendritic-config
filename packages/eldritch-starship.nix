@@ -1,11 +1,12 @@
 {
   lib,
   fetchFromGitHub,
+  nix-update-script,
   stdenvNoCC,
 }:
 stdenvNoCC.mkDerivation {
   pname = "starship-eldritch-theme";
-  version = "1";
+  version = "0-unstable-2025-06-24";
 
   src = fetchFromGitHub {
     owner = "dragonginger10";
@@ -26,6 +27,11 @@ stdenvNoCC.mkDerivation {
     cp *.toml $out/config.toml
     runHook postInstall
   '';
+
+  passthru.updateScript = nix-update-script {
+    # No releases upstream; follow the default branch.
+    extraArgs = [ "--version=branch" ];
+  };
 
   meta = with lib; {
     license = licenses.mit;

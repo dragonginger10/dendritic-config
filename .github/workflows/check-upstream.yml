@@ -1,0 +1,44 @@
+name: Check upstream versions
+
+# Opens one issue per package in packages/ that has a newer upstream version,
+# assigned to the repo owner so GitHub emails about it. See
+# .github/check-upstream.py. Issues are opened with the default token on
+# purpose: GitHub doesn't notify you about actions taken with your own PAT.
+
+on:
+  schedule:
+    - cron: "23 */6 * * *" # every 6 hours
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/check-upstream.py
+      - .github/update-packages.nix
+      - .github/workflows/check-upstream.yml
+      - packages/**
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-upstream
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - name: Check upstream versions
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # On a PR only print the report; scheduled and manual runs manage issues.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 .github/check-upstream.py
+          else
+            python3 .github/check-upstream.py --issues
+          fi
