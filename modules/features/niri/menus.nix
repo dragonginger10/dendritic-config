@@ -45,6 +45,10 @@
             desc = "Youtube";
             cmd = "flatpak run rocks.shy.VacuumTube";
           };
+          f = {
+            desc = "Fieldstation";
+            cmd = "${getExe config.preferences.niri.terminal} -e ~/Documents/Projects/FieldStation42/field_player.py";
+          };
         };
       };
     };
