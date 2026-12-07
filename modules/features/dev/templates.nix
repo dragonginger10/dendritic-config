@@ -17,7 +17,40 @@ in
 
   perSystem =
     { pkgs, lib, ... }:
+    let
+      names = lib.concatStringsSep " " (lib.attrNames templates);
+    in
     {
+      # Config devshell: `update all` / `update <template>` refreshes each
+      # template's flake.lock, which `dvt` then copies into new projects.
+      devshell.packages = [
+        (pkgs.writeShellApplication {
+          name = "update";
+          text = ''
+            dir="$(git rev-parse --show-toplevel)/templates"
+            case "''${1:-}" in
+              "" | -h | --help)
+                echo "usage: update all | update <template>..."
+                echo "templates: ${names}"
+                exit 0
+                ;;
+              all) targets=(${names}) ;;
+              *) targets=("$@") ;;
+            esac
+
+            for t in "''${targets[@]}"; do
+              if [ ! -f "$dir/$t/flake.nix" ]; then
+                echo "no template named $t (have: ${names})" >&2
+                exit 1
+              fi
+              echo "updating $t"
+              nix --extra-experimental-features 'nix-command flakes' \
+                flake update --flake "path:$dir/$t"
+            done
+          '';
+        })
+      ];
+
       packages.dvt = pkgs.writeShellApplication {
         name = "dvt";
         text = ''
