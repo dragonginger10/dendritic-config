@@ -30,18 +30,26 @@ pkgs target=host *flags:
 
 test target=host:
     nh os build --show-trace --dry --hostname {{ target }}
-    just gc
 
+# Quiet unless something fails: each step's output goes to a log that is
+# printed (last 60 lines) only on failure.
 switch target=host:
     #!/usr/bin/env bash
-    echo "Formatting & Checking..."
-    just check > /dev/null 2>&1 
-    if [ $? -ne 0 ]; then
-        echo -e "\e[31mCheck has failed\e[0m"
-        exit 1
-    fi
-    echo "Nixos is building..."
-    nh os switch --hostname {{ target }} > /dev/null 2>&1
+    log=$(mktemp -t "switch-{{ target }}.XXXXXX.log")
+    step() {
+        local name=$1
+        shift
+        echo "$name..."
+        if ! "$@" >"$log" 2>&1; then
+            echo -e "\e[31m$name failed\e[0m (full log: $log)"
+            tail -n 60 "$log"
+            exit 1
+        fi
+    }
+    step "Formatting & checking" just check
+    step "Building and switching {{ target }}" nh os switch --hostname {{ target }}
+    rm -f "$log"
+    echo -e "\e[32mSwitched {{ target }}\e[0m"
 
 back:
     nh os rollback
