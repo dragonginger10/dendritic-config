@@ -10,6 +10,12 @@
       packages.zen-browser = inputs'.zen.packages.default;
     };
 
+  flake.modules.homeManager.gui =
+    { pkgs, ... }:
+    {
+      home.packages = [ pkgs.local.zen-browser ];
+    };
+
   flake.modules.wrapper.niri.menus."Mod+d".b = {
     desc = "browser";
     cmd = "zen";

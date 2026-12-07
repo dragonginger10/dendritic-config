@@ -7,6 +7,16 @@
       ...
     }:
     {
+      # One cleaner: nh keeps the last 5 generations (and anything from the
+      # last 7 days) no matter how long since the last switch. Store dedup
+      # happens on every build via auto-optimise-store, so no optimise timer.
+      programs.nh.enable = true;
+      programs.nh.clean = {
+        enable = true;
+        dates = "weekly";
+        extraArgs = "--keep 5 --keep-since 7d";
+      };
+
       nix =
         let
           user = config.preferences.user.name;
@@ -15,12 +25,6 @@
           registry = lib.mapAttrs (_: value: { flake = value; }) inputs;
           nixPath = lib.mapAttrsToList (key: value: "${key}=${value.to.path}") config.nix.registry;
           channel.enable = false;
-          gc = {
-            automatic = true;
-            dates = "weekly";
-            options = "--delete-older-than 10d";
-          };
-          optimise.automatic = true;
           settings = {
             experimental-features = [
               "nix-command"

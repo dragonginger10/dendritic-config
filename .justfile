@@ -22,7 +22,7 @@ up: flake
 
 gc:
     echo "Cleaning ..."
-    sudo nh clean all > /dev/null 2>&1
+    sudo nh clean all --keep 5 --keep-since 7d
 
 # list packages installed on a host (flags: --all, --scope <s>, --json)
 pkgs target=host *flags:
