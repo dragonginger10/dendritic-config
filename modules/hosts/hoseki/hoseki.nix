@@ -13,6 +13,7 @@
       paperless
       file
       grist
+      immich
       backup
     ];
 

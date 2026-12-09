@@ -133,4 +133,4 @@ Packages live in `packages/<name>.nix` and are loaded via [pkgs-by-name](https:/
 | `wonderland` | Laptop — COSMIC, Slack, no gaming |
 | `mini` | VM — LXQT/LightDM, minimal, for testing |
 | `wsl` | NixOS-WSL, headless |
-| `hoseki` | Linode VPS (terranix) — traefik, paperless, filebrowser, fail2ban |
+| `hoseki` | Linode VPS (terranix) — traefik, paperless, grist, immich, filebrowser, fail2ban |
