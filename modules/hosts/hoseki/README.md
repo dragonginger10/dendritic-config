@@ -1,6 +1,6 @@
 # hoseki
 
-Linode VPS (us-central) running Traefik, Paperless, Grist, Filebrowser and fail2ban
+Linode VPS (us-central) running Traefik, Paperless, Grist, Immich, Filebrowser and fail2ban
 behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
 
 | File | What it is |
@@ -58,7 +58,8 @@ All commands run from the repo root.
    sudo systemctl start restic-backups-hoseki      # first backup: initialises the repo
    sudo restic-hoseki snapshots
    ```
-   Then open `docs.`, `sheets.`, and `files.dragonslibrary.xyz` and create the admin accounts.
+   Then open `docs.`, `sheets.`, `photos.` and `files.dragonslibrary.xyz` and create the admin accounts.
+   In Immich, set Administration → Settings → Server → External domain to `https://photos.dragonslibrary.xyz`.
 
 ## Day-to-day
 
