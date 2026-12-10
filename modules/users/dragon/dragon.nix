@@ -16,6 +16,7 @@ in
           agenix
           environment
           editors
+          uinput
         ];
       };
     }
