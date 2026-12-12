@@ -41,8 +41,9 @@ let
 in
 {
   # voxtype: push-to-talk voice-to-text daemon (whisper.cpp, Vulkan GPU build).
-  # Mod+V toggles recording; the transcript is typed at the cursor (wtype),
-  # falling back to the clipboard. Docs: https://voxtype.io/docs/
+  # Mod+V (the shared `dictate` bind, features/dictation) toggles recording;
+  # the transcript is typed at the cursor (wtype), falling back to the
+  # clipboard. Docs: https://voxtype.io/docs/
   flake.modules = {
     nixos.voxtype =
       { config, ... }:
@@ -63,14 +64,23 @@ in
         cfg = config.preferences.voxtype;
       in
       {
-        imports = [ voxtypeOptions ];
+        imports = [
+          voxtypeOptions
+          self.modules.homeManager.dictation
+        ];
+
+        preferences.dictation.providers.voxtype = [
+          "voxtype"
+          "record"
+          "toggle"
+        ];
 
         services.voxtype = {
           enable = true;
           inherit (cfg) package;
           loadModels = [ cfg.model ];
           settings = {
-            # Recording is driven by the compositor bind below, not evdev.
+            # Recording is driven by the Mod+V niri bind, not evdev.
             state_file = "auto";
             hotkey.enabled = false;
             whisper = {
@@ -79,13 +89,5 @@ in
           };
         };
       };
-
-    # Spawned by name so the shared niri wrapper doesn't pull voxtype onto
-    # hosts that don't import this feature.
-    wrapper.niri.settings.binds."Mod+V".spawn = [
-      "voxtype"
-      "record"
-      "toggle"
-    ];
   };
 }

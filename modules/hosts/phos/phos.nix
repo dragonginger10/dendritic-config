@@ -23,7 +23,7 @@
         eldritch-cursors
 
         asryx
-        voxtype
+        whisrs
         ai
         desko
         dev
