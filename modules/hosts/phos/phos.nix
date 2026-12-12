@@ -23,6 +23,7 @@
         eldritch-cursors
 
         asryx
+        voxtype
         ai
         desko
         dev
