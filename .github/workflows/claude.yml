@@ -1,0 +1,64 @@
+name: Claude
+
+# Mention @claude in an issue, an issue/PR comment or a PR review to have
+# Claude Code work on it, e.g. on a "Check upstream versions" issue:
+#   @claude bump this package
+# It runs with the Claude GitHub app's token, so PRs it opens get CI.
+#
+# Setup (once): install the Claude GitHub app on this repo
+# (https://github.com/apps/claude) and add a CLAUDE_CODE_OAUTH_TOKEN repo
+# secret (from `claude setup-token`) or an ANTHROPIC_API_KEY secret.
+#
+# The repo is public, so only the repo owner can trigger it. (The action
+# already refuses anyone without write access; this is belt and braces.)
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  issues:
+    types: [opened]
+
+concurrency:
+  # One run per issue/PR at a time; a second mention waits for the first.
+  group: claude-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  claude:
+    if: |
+      github.actor == github.repository_owner && (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+        (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read # lets Claude read CI results on PRs
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      # Nix, so Claude can run nix-update and build the package it bumped.
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          # Set whichever secret you have; the empty one is ignored.
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Auto mode is the default; these narrow rules just skip its
+          # safety review for the commands a package bump needs.
+          claude_args: |
+            --allowedTools "Bash(nix build:*),Bash(nix eval:*),Bash(nix shell:*),Bash(nix flake check:*),Bash(nix fmt:*),Bash(nix hash:*),Bash(nix store prefetch-file:*),Bash(nix-update:*),Bash(git ls-remote:*),Bash(gh issue view:*),Bash(gh pr create:*),Bash(gh pr view:*)"

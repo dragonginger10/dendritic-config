@@ -125,6 +125,21 @@ Packages live in `packages/<name>.nix` and are loaded via [pkgs-by-name](https:/
 | `wrapper-modules.nix` | Imports nix-wrapper-modules |
 | `schemas/` | Exposes DeterminateSystems flake schemas |
 
+## Running from GitHub (`@claude`)
+
+`.github/workflows/claude.yml` runs Claude Code when the repo owner mentions `@claude` in an issue, comment or PR review. Most runs are package bumps from the issues `check-upstream.yml` opens (label `upstream-update`, one per `packages/<name>.nix`; the body names the pinned and upstream versions).
+
+To bump a package from such an issue:
+
+1. If the package has a `passthru.updateScript`, run nix-update against the working tree, never `--flake` (see the comment in `.github/update-packages.nix`):
+   `nix shell --inputs-from . nixpkgs#nix-update -c nix-update -f .github/update-packages.nix <name>`
+   Add `--version=branch` when the package uses `unstableGitUpdater` or its updateScript says `--version=branch`. If nix-update can't update a hash (e.g. `vendorHash`, `cargoHash`, `npmDepsHash`), set it to `lib.fakeHash`, build, and copy the real hash from the error.
+2. Packages without an updateScript (e.g. `claude.nix`) say how to bump them in a comment at the top of the file. Follow it.
+3. Build it: `nix build -L .#<name>`. Also build any package that takes it as an argument (`grep -l <name> packages/*.nix`; e.g. `fazelib` uses `annas-archive-cli`).
+4. Run `nix fmt`, commit as `<name>: <old> -> <new>`, open a PR whose body says `Closes #<issue>`, and include upstream's changelog link. Don't edit `flake.nix` or `flake.lock` for a package bump.
+
+If the build fails for a reason that isn't a hash, stop and explain in the issue instead of guessing at patches.
+
 ## Hosts
 
 | Host | Notable config |
