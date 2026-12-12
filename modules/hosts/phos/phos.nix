@@ -18,7 +18,6 @@
         desktop
         automount
         displayManager
-        labwc
         niri
         eldritch-cursors
 
