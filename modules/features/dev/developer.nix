@@ -17,7 +17,10 @@
     homeManager.developer =
       { pkgs, ... }:
       {
-        programs.lazygit.enable = true;
+        programs = {
+          lazygit.enable = true;
+          gh.enable = true;
+        };
         home.packages = with pkgs; [
           local.claude
           claude-code
