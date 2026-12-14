@@ -1,7 +1,7 @@
 # hoseki
 
-Linode VPS (us-central) running Traefik, Paperless, Grist, Immich, Filebrowser and fail2ban
-behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
+Linode VPS (us-central) running Traefik, Paperless, Grist, Immich, Filebrowser, Snikket and
+fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
 
 | File | What it is |
 |------|-----------|
@@ -60,6 +60,14 @@ All commands run from the repo root.
    ```
    Then open `docs.`, `sheets.`, `photos.` and `files.dragonslibrary.xyz` and create the admin accounts.
    In Immich, set Administration → Settings → Server → External domain to `https://photos.dragonslibrary.xyz`.
+7. **Snikket** (`chat.dragonslibrary.xyz`). Needs the `*.chat` CNAME from step 3.
+   ```sh
+   systemctl status prosody coturn snikket-web-portal
+   journalctl -u acme-order-renew-chat.dragonslibrary.xyz   # cert for chat, groups.chat, share.chat
+   sudo snikket-create-invite --admin                        # first admin account
+   ```
+   Open the invite link on a phone with the Snikket app installed. Calls need the TURN ports
+   in the Snikket module open; check them with a call between two phones on mobile data.
 
 ## Day-to-day
 
@@ -79,7 +87,8 @@ All commands run from the repo root.
 - [ ] **Back up the tofu state.** `./hoseki` and `./hoseki-storage` exist on one machine only
       (gitignored). Move them to an S3 backend in the backup bucket, or copy them somewhere safe.
 - [ ] **Add a tofu `output` for the VM IP** so steps 3–5 don't need `dig`.
-- [ ] **Add a Linode Cloud Firewall** (22/80/443 only) as a second layer under the NixOS firewall.
+- [ ] **Add a Linode Cloud Firewall** as a second layer under the NixOS firewall: 22/80/443, plus
+      Snikket's ports (`networking.firewall` in `services/server/snikket/snikket.nix`).
 - [ ] **Alert on failure.** Add `OnFailure=` (ntfy/email) for `restic-backups-hoseki` and failed units.
 - [ ] **Rehearse a restore.** Run a test restore of Paperless and Grist from restic.
 - [ ] **Configure fail2ban.** Right now it runs only the default sshd jail. Add a Traefik
