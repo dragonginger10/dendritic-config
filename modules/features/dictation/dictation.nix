@@ -1,5 +1,5 @@
 {
-  # Shared Mod+V "dictate" bind for the voice-to-text features (voxtype, whisrs).
+  # Shared Mod+V "dictate" bind for the voice-to-text features (currently voxtype).
   # The niri wrapper is built once for every host, so the bind can't depend on
   # which feature a host imports. Instead Mod+V spawns `dictate`, and each
   # feature registers the command `dictate` runs. Only one may be registered
@@ -23,8 +23,9 @@
         type = with lib.types; attrsOf (listOf str);
         default = { };
         example = {
-          whisrs = [
-            "whisrs"
+          voxtype = [
+            "voxtype"
+            "record"
             "toggle"
           ];
         };
