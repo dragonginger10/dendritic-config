@@ -5,7 +5,10 @@
   ...
 }:
 {
-  flake-file.inputs.stylix.url = lib.mkDefault "github:nix-community/stylix";
+  flake-file.inputs.stylix = {
+    url = lib.mkDefault "github:nix-community/stylix";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
   flake.modules = {
     nixos.stylix =
       { config, pkgs, ... }:

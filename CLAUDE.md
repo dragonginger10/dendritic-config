@@ -30,6 +30,8 @@ JP runs `just test <host>` before `just switch`. Don't run `just switch` unless 
 9. **Hosts only import features.** No package lists or service config in a host file.
 10. **Never hardcode the username or home path.** Use `config.preferences.user.name` / `config.users.users.<u>.home`.
 11. **No dead modules.** Delete modules nothing imports, unless they are WIP under a `/_` path. A host that doesn't build is fixed or disabled on purpose.
+12. **Inputs follow our nixpkgs.** Give every new input `inputs.nixpkgs.follows = "nixpkgs"` (and `flake-parts.follows` where it has one) so the lock holds one nixpkgs. The exception is `determinate`'s own Nix, which keeps its nixpkgs so it stays on Determinate's binary cache. `nixpkgs-stable` is deliberate.
+13. **No global `allowUnfree = true`.** Allow unfree packages by name with `nixpkgs.allowedUnfreePackages = [ "<pname>" ];` in the feature that needs them; `system/nix/unfree.nix` turns that list into the predicate. CI tooling under `.github/` is exempt.
 
 ## Gotchas
 
