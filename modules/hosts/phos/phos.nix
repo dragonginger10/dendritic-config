@@ -33,6 +33,7 @@
 
         secrets
         syncthing
+        tailscale
         wbtv
       ];
 

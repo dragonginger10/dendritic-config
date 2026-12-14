@@ -42,7 +42,7 @@ Files under `modules/` are grouped by **feature** rather than by kind:
 | `nix/` | Flake infrastructure (inputs, overlays, formatter, hooks, agenix) |
 | `lib/` | Custom flake options/helpers (`nixosHosts`, `homeConfigs`, `self.lib.user`, preferences) |
 | `system/` | Core NixOS pieces: `base` (locale, activation, nix settings, unfree), `boot`, `sound`, `vm`, `stylix`, `fonts` |
-| `features/<f>/` | `shell`, `editors`, `desktop`, `niri`, `gaming`, `dev`, `media`, `proton`, `work`, `printing`, `virt` |
+| `features/<f>/` | `shell`, `editors`, `desktop`, `niri`, `gaming`, `dev`, `media`, `proton`, `work`, `printing`, `virt`, `tailscale` |
 | `services/` | `syncthing`, `wbtv`; `services/server/` holds homelab/server services (traefik, paperless, grist, …) |
 | `hosts/<h>/` | Host definition + hardware |
 | `users/<u>/` | User account + the user's HM entry module |
