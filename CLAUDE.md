@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Any old commit must rebuild cleanly on its host.
 
-1. **Everything is pinned in `flake.lock`.** No `<nixpkgs>` or other lookup paths, no channels, no `builtins.fetch*` without a hash, and no `--impure`.
+1. **Everything is pinned in `flake.lock`.** No `<nixpkgs>` or other lookup paths, no channels, no `builtins.fetch*` without a hash, and no `--impure`. CI tooling under `.github/` that only reads `flake.lock` (e.g. `check-upstream.py`, `update-packages.nix`) is exempt.
 2. **Custom packages pin an exact rev and hash.** Use a commit `rev` or a release `tag` plus its `hash`, never a branch.
 3. **No dependence on machine state outside the repo.** Hardware config is committed, and nothing reads `/etc`, `$HOME` or other host files at eval time.
 
