@@ -18,8 +18,10 @@
     };
     eldritch-cursors = {
       url = "github:eldritch-theme/cursors";
-      inputs.flake-parts.follows = "flake-parts";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        flake-parts.follows = "flake-parts";
+        nixpkgs.follows = "nixpkgs";
+      };
     };
     flake-file.url = "github:denful/flake-file";
     flake-parts = {
