@@ -1,6 +1,9 @@
 { inputs, lib, ... }:
 {
-  flake-file.inputs.git-hooks-nix.url = lib.mkDefault "github:cachix/git-hooks.nix";
+  flake-file.inputs.git-hooks-nix = {
+    url = lib.mkDefault "github:cachix/git-hooks.nix";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
   imports = [ inputs.git-hooks-nix.flakeModule ];
 
   perSystem.pre-commit = {

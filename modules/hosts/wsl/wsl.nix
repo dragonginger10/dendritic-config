@@ -6,7 +6,10 @@
 }:
 {
   nixosHosts.wsl.enable = true;
-  flake-file.inputs.nixos-wsl.url = lib.mkDefault "github:nix-community/NixOS-WSL";
+  flake-file.inputs.nixos-wsl = {
+    url = lib.mkDefault "github:nix-community/NixOS-WSL";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
   flake.modules.nixos."confs/wsl" =
     { config, pkgs, ... }:

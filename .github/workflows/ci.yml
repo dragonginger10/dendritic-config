@@ -106,32 +106,48 @@ jobs:
           echo "Building packages: $packages"
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
 
-  # Hosts are discovered from the flake, so adding a host needs no change here.
-  discover:
+  # Evaluate every host (catches a shared-module change that breaks a host
+  # you aren't on), then pick the hosts whose system derivation differs from
+  # the base commit. Hosts are discovered from the flake, so adding a host
+  # needs no change here. Manual runs build every host.
+  hosts:
     runs-on: ubuntu-latest
     outputs:
-      hosts: ${{ steps.list.outputs.hosts }}
+      build: ${{ steps.affected.outputs.build }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: DeterminateSystems/nix-installer-action@main
-      - id: list
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - id: affected
+        env:
+          BASE_SHA: ${{ github.event_name != 'workflow_dispatch' && (github.event.pull_request.base.sha || github.event.before) || '' }}
         run: |
-          echo "hosts=$(nix eval --json .#nixosConfigurations --apply builtins.attrNames)" >> "$GITHUB_OUTPUT"
+          build=$(.github/affected-hosts.sh "$BASE_SHA")
+          echo "Building hosts: $build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
-  # Evaluate (don't build) every host: catches a shared-module change that
-  # breaks a host you aren't on. Full system builds don't fit a free runner.
-  eval-host:
-    needs: discover
+  # Build each affected host's full system. Most of it comes from
+  # cache.nixos.org; the runner's preinstalled toolchains are removed first
+  # so a desktop closure fits on disk.
+  build-host:
+    needs: hosts
+    if: needs.hosts.outputs.build != '[]'
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        host: ${{ fromJSON(needs.discover.outputs.hosts) }}
+        host: ${{ fromJSON(needs.hosts.outputs.build) }}
     steps:
+      - uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
       - uses: actions/checkout@v4
       - uses: DeterminateSystems/nix-installer-action@main
       - uses: DeterminateSystems/magic-nix-cache-action@main
-      - run: nix eval --raw --show-trace .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel.drvPath
+      - run: nix build -L --no-link .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel
 
   eval-home:
     runs-on: ubuntu-latest
@@ -161,3 +177,21 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
       - uses: DeterminateSystems/magic-nix-cache-action@main
       - run: nix build -L .#${{ matrix.package }}
+
+  # The one check to mark as required in branch protection: green only when
+  # every job above passed or was skipped because nothing needed it.
+  ci-ok:
+    if: always()
+    needs: [flake-check, hosts, build-host, eval-home, build-package]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

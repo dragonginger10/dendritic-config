@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.modules.nixvim.base.lsp.servers = {
     nushell.enable = true;
@@ -21,10 +22,11 @@
     nixd = {
       enable = true;
       config = {
-        nixpkgs.expr = "import <nixpkgs> { }";
+        # The flake's locked nixpkgs, not whatever <nixpkgs> is on NIX_PATH.
+        nixpkgs.expr = "import ${inputs.nixpkgs} { }";
         formatting.command = "nixfmt";
         options = {
-          nixos.expr = "(builtins.getFlake (toString ./.)).nixosConfiguration.phos.options";
+          nixos.expr = "(builtins.getFlake (toString ./.)).nixosConfigurations.phos.options";
         };
       };
     };

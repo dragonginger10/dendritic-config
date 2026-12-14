@@ -2,6 +2,7 @@
   flake-file.inputs.eldritch-cursors = {
     url = "github:eldritch-theme/cursors";
     inputs.nixpkgs.follows = "nixpkgs";
+    inputs.flake-parts.follows = "flake-parts";
   };
 
   flake.modules.nixos.eldritch-cursors =
