@@ -22,7 +22,6 @@
         eldritch-cursors
 
         asryx
-        whisrs
         ai
         desko
         dev
