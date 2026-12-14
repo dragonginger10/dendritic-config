@@ -8,6 +8,8 @@ asks upstream for the latest one:
   * a tag or release pin  -> newest GitHub release, else newest git tag
   * a commit pin          -> head of the repo's default branch
   * claude-desktop        -> Anthropic's apt repo
+  * passthru.upstreamFollows = "<pkg>" -> skipped: its pin is set by that
+    package's bump (prosody-snikket follows snikket-server)
 
 With --issues it keeps one open GitHub issue per outdated package (label
 `upstream-update`, assigned to the repo owner), comments when a still newer
@@ -45,6 +47,7 @@ builtins.mapAttrs (name: p: {
   rev = p.src.rev or null;
   tag = p.src.tag or null;
   url = p.src.url or null;
+  follows = p.upstreamFollows or null;
 }) pkgs
 """
 
@@ -52,7 +55,7 @@ builtins.mapAttrs (name: p: {
 @dataclass
 class Result:
     name: str
-    kind: str  # release | branch | apt
+    kind: str  # release | branch | apt | follows
     current: str
     latest: str
     link: str
@@ -169,6 +172,9 @@ def check_apt(name: str, info: dict) -> Result:
 
 
 def check(name: str, info: dict) -> Result:
+    if info.get("follows"):
+        v = info.get("version") or "?"
+        return Result(name, "follows", v, v, "")
     try:
         if info["url"] and "downloads.claude.ai" in info["url"]:
             return check_apt(name, info)

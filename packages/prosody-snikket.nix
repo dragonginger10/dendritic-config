@@ -42,7 +42,7 @@ stdenv.mkDerivation (finalAttrs: {
   src = fetchhg {
     url = "https://hg.prosody.im/trunk";
     rev = "2dc91a8d7eb6";
-    hash = lib.fakeHash;
+    hash = "sha256-szcdUOzP/ZzrKYE6Z7hZf+Z3LCrjYmLl8CxqEvktZjM=";
   };
 
   buildInputs = [
@@ -78,9 +78,14 @@ stdenv.mkDerivation (finalAttrs: {
     echo "Snikket ${snikket-server.version}" > $out/lib/prosody/snikket.version
   '';
 
-  # The NixOS prosody module enables whatever is listed here; Snikket's
-  # modules are enabled by the snikket module instead.
-  passthru.communityModules = [ ];
+  passthru = {
+    # The NixOS prosody module enables whatever is listed here; Snikket's
+    # modules are enabled by the snikket module instead.
+    communityModules = [ ];
+    # Trunk moves daily, but the right rev is whichever one snikket-server
+    # pins, so .github/check-upstream.py checks snikket-server instead.
+    upstreamFollows = "snikket-server";
+  };
 
   meta = {
     description = "Prosody XMPP server, trunk snapshot used by Snikket";

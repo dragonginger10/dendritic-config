@@ -28,7 +28,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   prosodyModules = fetchhg {
     url = "https://hg.prosody.im/prosody-modules";
     rev = "4c95ab5c5a1f";
-    hash = "sha256-djJCi9SS0MIBUkN0O2fByO05bdXwCCOWArlfmoEHqKU=";
+    hash = "sha256-R30sCnd1BMQihbGfsITeWvkeoi+/q3gDfhTj4tTeBFw=";
   };
 
   dontConfigure = true;
