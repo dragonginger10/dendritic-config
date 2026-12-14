@@ -19,6 +19,7 @@
         spotatui
         calibre
         wl-clipboard
+        newsflash
       ];
 
       programs = {

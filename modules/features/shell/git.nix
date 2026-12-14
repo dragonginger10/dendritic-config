@@ -28,7 +28,6 @@
           };
           url = {
             "git@github.com:dragonginger10/".insteadOf = "dg:";
-            "git@git.dragonlibrary.xyz:dragonginger/".insteadOf = "fg:";
             "git@github.com:".insteadOf = "gh:";
           };
           status = {
