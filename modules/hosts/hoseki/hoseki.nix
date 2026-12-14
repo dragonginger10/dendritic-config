@@ -14,6 +14,7 @@
       file
       grist
       immich
+      snikket
       backup
     ];
 

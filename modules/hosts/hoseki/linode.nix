@@ -68,24 +68,42 @@
 
       };
 
-      cloudflare_dns_record.base = {
-        name = "dragonslibrary.xyz";
-        zone_id = variable.zone_id.default;
-        content = "\${tolist(linode_instance.vps.ipv4)[0]}";
-        type = "A";
-        ttl = 60;
-        proxied = false;
-        comment = "Domain verification";
-      };
+      cloudflare_dns_record = {
+        base = {
+          name = "dragonslibrary.xyz";
+          zone_id = variable.zone_id.default;
+          content = "\${tolist(linode_instance.vps.ipv4)[0]}";
+          type = "A";
+          ttl = 60;
+          proxied = false;
+          comment = "Domain verification";
+        };
 
-      cloudflare_dns_record.subs = {
-        name = "*";
-        zone_id = variable.zone_id.default;
-        content = variable.domain.default;
-        type = "CNAME";
-        ttl = 60;
-        proxied = false;
-        comment = "Domain verification";
+        subs = {
+          name = "*";
+          zone_id = variable.zone_id.default;
+          content = variable.domain.default;
+          type = "CNAME";
+          ttl = 60;
+          proxied = false;
+          comment = "Domain verification";
+        };
+
+        # Snikket (modules/services/server/snikket) also needs groups.chat and
+        # share.chat. The `*` record above covers chat itself, but a wildcard only
+        # matches one label. This lives here, not in the snikket module, because
+        # this terranix config owns the zone: the one exception to keeping a
+        # service's whole surface in its own module. Not proxied: Cloudflare's
+        # proxy would break XMPP and TURN, which aren't HTTP.
+        snikket = {
+          name = "*.chat";
+          zone_id = variable.zone_id.default;
+          content = variable.domain.default;
+          type = "CNAME";
+          ttl = 60;
+          proxied = false;
+          comment = "Snikket subdomains";
+        };
       };
 
     };
