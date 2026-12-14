@@ -22,7 +22,10 @@
           user = config.preferences.user.name;
         in
         {
-          registry = lib.mapAttrs (_: value: { flake = value; }) inputs;
+          # Leave out `self`: its source changes on every commit, and putting
+          # it in the system closure would make CI rebuild every host for any
+          # change (see .github/affected-hosts.sh).
+          registry = lib.mapAttrs (_: value: { flake = value; }) (removeAttrs inputs [ "self" ]);
           nixPath = lib.mapAttrsToList (key: value: "${key}=${value.to.path}") config.nix.registry;
           channel.enable = false;
           settings = {
