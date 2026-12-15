@@ -4,5 +4,6 @@
     nushell
     git
     tmux
+    ssh
   ];
 }

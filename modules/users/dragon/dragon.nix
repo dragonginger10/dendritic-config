@@ -30,6 +30,7 @@ in
           stylix
           shell
           developer
+          forgejo
         ];
         home.stateVersion = "25.11";
       };
