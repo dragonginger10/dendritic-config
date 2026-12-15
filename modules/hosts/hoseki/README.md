@@ -1,7 +1,6 @@
 # hoseki
 
-Linode VPS (us-central) running Traefik, Paperless, Grist, Immich, Filebrowser, Snikket and
-fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
+Linode VPS (us-central) running Traefik, Immich, Snikket and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
 
 | File | What it is |
 |------|-----------|
@@ -33,7 +32,7 @@ All commands run from the repo root.
    agenix edit modules/services/server/backup/resticEnv.age   # AWS_ACCESS_KEY_ID=… / AWS_SECRET_ACCESS_KEY=…
    agenix edit modules/services/server/backup/resticPass.age
    ```
-   Other secrets you need: `traefik/cfTraefik.age`, `paperless/paperpass.age`, `grist/grist{Env,Auth}.age`.
+   Other secrets you need: `traefik/cfTraefik.age`.
 3. **VM + DNS.**
    ```sh
    nix run .#hoseki            # creates the Linode, disks, boot config, A + wildcard CNAME
@@ -58,7 +57,7 @@ All commands run from the repo root.
    sudo systemctl start restic-backups-hoseki      # first backup: initialises the repo
    sudo restic-hoseki snapshots
    ```
-   Then open `docs.`, `sheets.`, `photos.` and `files.dragonslibrary.xyz` and create the admin accounts.
+   Then open `photos.dragonslibrary.xyz` and create the admin account.
    In Immich, set Administration → Settings → Server → External domain to `https://photos.dragonslibrary.xyz`.
 7. **Snikket** (`chat.dragonslibrary.xyz`). Needs the `*.chat` CNAME from step 3.
    ```sh
@@ -74,7 +73,6 @@ All commands run from the repo root.
 - Config change: `just deploy hoseki cinnabar <ip>`
 - Infra change: `nix run .#hoseki.plan`, then `nix run .#hoseki`
 - Rebuild the VM from scratch: `nix run .#hoseki.destroy`, then steps 3–6. The storage stays.
-  Restore Paperless with `paperless-manage document_importer <dir>`.
 
 ## TODO
 
@@ -90,7 +88,7 @@ All commands run from the repo root.
 - [ ] **Add a Linode Cloud Firewall** as a second layer under the NixOS firewall: 22/80/443, plus
       Snikket's ports (`networking.firewall` in `services/server/snikket/snikket.nix`).
 - [ ] **Alert on failure.** Add `OnFailure=` (ntfy/email) for `restic-backups-hoseki` and failed units.
-- [ ] **Rehearse a restore.** Run a test restore of Paperless and Grist from restic.
+- [ ] **Rehearse a restore.** Run a test restore of Immich and Snikket from restic.
 - [ ] **Configure fail2ban.** Right now it runs only the default sshd jail. Add a Traefik
       auth/404 jail, or keep the defaults on purpose.
 - [ ] **Decide on updates.** Choose between `system.autoUpgrade` and a scheduled `just up` + deploy routine.
