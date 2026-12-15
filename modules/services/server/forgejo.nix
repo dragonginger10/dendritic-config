@@ -1,20 +1,19 @@
+let
+  domain = "git.dragonslibrary.xyz";
+  sshPort = 2222;
+in
 {
   # Forgejo: self-hosted git forge at git.dragonslibrary.xyz, on the upstream NixOS module.
   # Web UI goes through Traefik. Git over SSH uses Forgejo's own built-in SSH server on
   # port 2222, so the system sshd on 22 (admin logins) is untouched:
-  #   git clone ssh://git@git.dragonslibrary.xyz:2222/<user>/<repo>.git
-  # Or hide the port with a ~/.ssh/config entry:
-  #   Host git.dragonslibrary.xyz
-  #     Port 2222
-  #     User git
+  #   git clone git@git.dragonslibrary.xyz:<user>/<repo>.git        # with homeManager.forgejo
+  #   git clone ssh://git@git.dragonslibrary.xyz:2222/<user>/<repo>.git   # without it
   # Database is the local PostgreSQL (shared with Immich) over its unix socket, so no
   # secrets are needed. Sign-ups are off: create the admin with the command in
   # hosts/hoseki/README.md after the first deploy.
   flake.modules.nixos.forgejo =
     { config, ... }:
     let
-      domain = "git.dragonslibrary.xyz";
-      sshPort = 2222;
       cfg = config.services.forgejo;
       srv = cfg.settings.server;
     in
@@ -82,4 +81,16 @@
         };
       };
     };
+
+  # Client side: an ~/.ssh/config entry so git can reach Forgejo's SSH server on its own
+  # port and as the git user, without :2222 in every remote URL.
+  flake.modules.homeManager.forgejo = {
+    programs.ssh = {
+      enable = true;
+      settings.${domain} = {
+        Port = sshPort;
+        User = "git";
+      };
+    };
+  };
 }
