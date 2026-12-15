@@ -1,0 +1,49 @@
+{{/*
+  The Dragon's Library: landing page for signed-out visitors (signed-in users get the
+  dashboard). Replaces Forgejo's templates/home.tmpl; the top bar and footer are Forgejo's.
+  Built from forgejo-lts 15's home.tmpl: after a major Forgejo bump, compare with upstream.
+  Styles, fonts and the repo list script are in custom/public/assets/landing/.
+*/}}
+{{template "base/head" .}}
+<link rel="stylesheet" href="{{AssetUrlPrefix}}/landing/landing.css">
+<div role="main" aria-label="{{if .IsSigned}}{{ctx.Locale.Tr "dashboard"}}{{else}}{{ctx.Locale.Tr "home"}}{{end}}" class="page-content home dl">
+	<div class="dl-wrap">
+		<section class="dl-hero">
+			<svg class="dl-book" viewBox="0 0 160 160" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 128V44l56 -16 56 16v84l-56 -16z"/><path d="M80 28v84"/><path d="M38 56l28 -8M38 72l28 -8M38 88l28 -8M94 48l28 8M94 64l28 8M94 80l28 8"/><path d="M66 118c6 -14 22 -14 28 0" stroke-width="2"/></g></svg>
+			<div class="dl-intro">
+				<p class="dl-eyebrow">git.dragonslibrary.xyz</p>
+				<h1>The Dragon's Library</h1>
+				<p class="dl-lede">A small hoard of code: my NixOS config, project templates and whatever I'm tinkering with. Browse freely; clone anything public.</p>
+				<div class="dl-actions">
+					<a class="dl-btn dl-btn-primary" href="{{AppSubUrl}}/explore/repos">Browse the shelves</a>
+					<a class="dl-btn" href="https://github.com/dragonginger10">Also on GitHub</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="dl-shelves">
+			<h2>From the shelves</h2>
+			<p class="dl-muted">Recently updated</p>
+			<div class="dl-grid" id="dl-repos" data-api="{{AppSubUrl}}/api/v1/repos/search?sort=updated&amp;order=desc&amp;limit=6">
+				<p class="dl-muted dl-empty">Opening the shelves… or <a href="{{AppSubUrl}}/explore/repos">browse them all</a>.</p>
+			</div>
+		</section>
+
+		<section class="dl-footer">
+			<div>
+				<h2>Borrowing a book</h2>
+				<code class="dl-code">git clone {{AppUrl}}&lt;owner&gt;/&lt;repo&gt;.git</code>
+			</div>
+			<div>
+				<h2>Elsewhere in the library</h2>
+				<p class="dl-links">
+					<a href="https://photos.dragonslibrary.xyz">Photos</a> ·
+					<a href="https://chat.dragonslibrary.xyz">Chat</a> ·
+					<a href="https://github.com/dragonginger10">GitHub</a>
+				</p>
+			</div>
+		</section>
+	</div>
+</div>
+<script src="{{AssetUrlPrefix}}/landing/landing.js" defer></script>
+{{template "base/footer" .}}
