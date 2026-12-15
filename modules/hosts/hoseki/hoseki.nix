@@ -15,6 +15,7 @@
       grist
       immich
       snikket
+      forgejo
       backup
     ];
 
