@@ -10,9 +10,6 @@
       ssh
       jailtime
       traefik
-      paperless
-      file
-      grist
       immich
       snikket
       forgejo

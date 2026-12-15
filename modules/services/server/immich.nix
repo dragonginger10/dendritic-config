@@ -18,7 +18,7 @@
         # all live here. Override per host to point at a mounted block-storage volume.
         mediaLocation = lib.mkDefault "/var/lib/immich";
         # Face recognition and smart search. Off by default: it needs ~1-2 GB RAM while
-        # models are loaded, too much for hoseki's 4 GB next to Paperless and Grist.
+        # models are loaded, tight on hoseki's 4 GB next to Snikket.
         # Set to true on a bigger host.
         machine-learning.enable = lib.mkDefault false;
         # `settings` stays null on purpose: server settings (external domain
