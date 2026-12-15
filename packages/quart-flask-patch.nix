@@ -1,10 +1,17 @@
 {
   lib,
-  python3Packages,
+  python313Packages,
   fetchFromGitHub,
   nix-update-script,
 }:
 
+let
+  # Pinned to 3.13: quart-flask-patch swaps in its own task tracking through
+  # asyncio.tasks._current_tasks, which Python 3.14 no longer reads, so
+  # asyncio.current_task() returns None and Hypercorn dies on startup with
+  # "Timeout should be used inside a task". Upstream's image runs 3.11.
+  python3Packages = python313Packages;
+in
 python3Packages.buildPythonPackage (finalAttrs: {
   pname = "quart-flask-patch";
   version = "0.3.0";

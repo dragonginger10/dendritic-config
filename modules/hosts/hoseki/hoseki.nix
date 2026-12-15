@@ -24,6 +24,9 @@
       useDHCP = false;
       usePredictableInterfaceNames = false;
       interfaces.eth0.useDHCP = true;
+      # Linode routes only the SLAAC address. Privacy addresses get picked as
+      # the source and silently dropped, which broke Traefik's ACME DNS checks.
+      tempAddresses = "disabled";
     };
 
     users.users.cinnabar = {
