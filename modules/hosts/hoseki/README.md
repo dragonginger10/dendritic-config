@@ -1,6 +1,6 @@
 # hoseki
 
-Linode VPS (us-central) running Traefik, Immich, Snikket and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
+Linode VPS (us-central) running Traefik, Immich, Snikket, Forgejo and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
 
 | File | What it is |
 |------|-----------|
@@ -67,6 +67,14 @@ All commands run from the repo root.
    ```
    Open the invite link on a phone with the Snikket app installed. Calls need the TURN ports
    in the Snikket module open; check them with a call between two phones on mobile data.
+8. **Forgejo** (`git.dragonslibrary.xyz`). Sign-ups are off, so create your account from the CLI.
+   ```sh
+   systemctl status forgejo
+   sudo -u forgejo env GITEA_WORK_DIR=/var/lib/forgejo forgejo admin user create \
+     --admin --username <name> --email <email> --random-password
+   ssh -T -p 2222 git@git.dragonslibrary.xyz   # after adding your key in the web UI
+   ```
+   Git over SSH uses Forgejo's own SSH server on port 2222, not the system sshd on 22.
 
 ## Day-to-day
 
@@ -85,7 +93,7 @@ All commands run from the repo root.
 - [ ] **Back up the tofu state.** `./hoseki` and `./hoseki-storage` exist on one machine only
       (gitignored). Move them to an S3 backend in the backup bucket, or copy them somewhere safe.
 - [ ] **Add a tofu `output` for the VM IP** so steps 3–5 don't need `dig`.
-- [ ] **Add a Linode Cloud Firewall** as a second layer under the NixOS firewall: 22/80/443, plus
+- [ ] **Add a Linode Cloud Firewall** as a second layer under the NixOS firewall: 22/80/443, Forgejo's 2222, plus
       Snikket's ports (`networking.firewall` in `services/server/snikket/snikket.nix`).
 - [ ] **Alert on failure.** Add `OnFailure=` (ntfy/email) for `restic-backups-hoseki` and failed units.
 - [ ] **Rehearse a restore.** Run a test restore of Immich and Snikket from restic.

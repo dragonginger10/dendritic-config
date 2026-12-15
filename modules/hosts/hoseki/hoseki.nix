@@ -12,6 +12,7 @@
       traefik
       immich
       snikket
+      forgejo
       backup
     ];
 
