@@ -83,8 +83,12 @@ in
     };
 
   # Client side: an ~/.ssh/config entry so git can reach Forgejo's SSH server on its own
-  # port and as the git user, without :2222 in every remote URL.
+  # port and as the git user, without :2222 in every remote URL. Also makes this instance
+  # the default host for `fj` (forgejo-cli, from homeManager.developer) outside a repo
+  # clone; inside one, fj uses the remote's host. The token stays out of the repo: log in
+  # once per machine with `fj auth add-token` (stored in ~/.local/share/forgejo-cli/keys.json).
   flake.modules.homeManager.forgejo = {
+    home.sessionVariables.FJ_FALLBACK_HOST = "https://${domain}";
     programs.ssh = {
       enable = true;
       settings.${domain} = {

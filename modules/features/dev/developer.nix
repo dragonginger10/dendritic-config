@@ -25,6 +25,9 @@
           local.claude
           claude-code
           devenv
+          # `fj`: CLI for Forgejo (repos, issues, PRs, releases, Actions), like gh for GitHub.
+          # homeManager.forgejo points it at git.dragonslibrary.xyz by default.
+          forgejo-cli
           opencode
         ];
       };
