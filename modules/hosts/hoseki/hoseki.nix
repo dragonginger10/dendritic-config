@@ -13,6 +13,7 @@
       immich
       snikket
       forgejo
+      authelia
       backup
     ];
 
