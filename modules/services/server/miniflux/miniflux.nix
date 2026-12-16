@@ -28,33 +28,35 @@ in
           '';
       };
 
-      services.miniflux = {
-        enable = true;
-        # Creates the admin on first start only; changing the secret later does nothing.
-        adminCredentialsFile = config.secrets.miniflux-admin.path;
-        config = {
-          LISTEN_ADDR = "127.0.0.1:${toString port}";
-          BASE_URL = "https://${domain}/";
-          # Secure cookies, since Traefik terminates TLS.
-          HTTPS = 1;
-          # Trust Traefik's X-Forwarded-For for the client IP in logs.
-          TRUSTED_REVERSE_PROXY_NETWORKS = "127.0.0.1/32,::1/128";
-          # Polling and cleanup keep Miniflux's defaults: feeds every 60 minutes,
-          # read entries removed after 60 days, unread after 180.
+      services = {
+        miniflux = {
+          enable = true;
+          # Creates the admin on first start only; changing the secret later does nothing.
+          adminCredentialsFile = config.secrets.miniflux-admin.path;
+          config = {
+            LISTEN_ADDR = "127.0.0.1:${toString port}";
+            BASE_URL = "https://${domain}/";
+            # Secure cookies, since Traefik terminates TLS.
+            HTTPS = 1;
+            # Trust Traefik's X-Forwarded-For for the client IP in logs.
+            TRUSTED_REVERSE_PROXY_NETWORKS = "127.0.0.1/32,::1/128";
+            # Polling and cleanup keep Miniflux's defaults: feeds every 60 minutes,
+            # read entries removed after 60 days, unread after 180.
+          };
         };
-      };
 
-      services.postgresqlBackup = {
-        enable = true;
-        databases = [ "miniflux" ];
-      };
+        postgresqlBackup = {
+          enable = true;
+          databases = [ "miniflux" ];
+        };
 
-      services.traefik.dynamicConfigOptions.http = {
-        services.miniflux.loadBalancer.servers = [ { url = "http://127.0.0.1:${toString port}"; } ];
-        routers.miniflux = {
-          entryPoints = [ "websecure" ];
-          service = "miniflux";
-          rule = "Host(`${domain}`)";
+        traefik.dynamicConfigOptions.http = {
+          services.miniflux.loadBalancer.servers = [ { url = "http://127.0.0.1:${toString port}"; } ];
+          routers.miniflux = {
+            entryPoints = [ "websecure" ];
+            service = "miniflux";
+            rule = "Host(`${domain}`)";
+          };
         };
       };
     };
