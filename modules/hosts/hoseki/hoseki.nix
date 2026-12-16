@@ -14,6 +14,7 @@
       snikket
       forgejo
       authelia
+      miniflux
       backup
     ];
 

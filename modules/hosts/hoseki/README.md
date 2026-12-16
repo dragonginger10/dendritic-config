@@ -105,6 +105,17 @@ All commands run from the repo root.
    sudo -u authelia-main authelia storage user totp delete <username> $db
    ```
    Forgotten password: new hash in `users.age`, rekey, deploy.
+11. **Miniflux** (`rss.dragonslibrary.xyz`, RSS reader). Make its secrets (the fallback admin
+    login, and the client secret for Authelia), rekey, deploy:
+    ```sh
+    agenix generate && agenix rekey -a && git add modules/services .secrets/hoseki
+    ```
+    Open `https://rss.dragonslibrary.xyz` and press "Sign in with Authelia". The first time makes
+    your Miniflux account, an admin because you're in Authelia's `admins` group. The local `admin`
+    account is the fallback for when Authelia is down; its password is in
+    `agenix view` → `modules/services/server/miniflux/admin.age`.
+    Phone apps: in Miniflux, Settings → API Keys (Miniflux API, e.g. for most Android apps) or
+    Settings → Integrations → Fever / Google Reader, then use that key or password in the app.
 
    Forgejo adds "Sign in with Authelia" on its own (`systemctl status forgejo-authelia`). The first
    time, Forgejo asks for your existing username and password to link the accounts.
