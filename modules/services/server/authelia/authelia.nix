@@ -5,8 +5,10 @@ in
 {
   # Authelia: single sign-on at auth.dragonslibrary.xyz, on the upstream NixOS module.
   # Apps sign in through it with OpenID Connect; each app registers its own client
-  # (e.g. services/server/forgejo/authelia.nix). Nothing here puts a whole site behind
-  # Traefik forward-auth: that would block Forgejo's git over HTTPS, API and tokens.
+  # (e.g. services/server/forgejo/authelia.nix). Apps with no OpenID Connect support can sit
+  # behind Traefik forward-auth instead: add the `authelia` middleware to their router and
+  # their own access_control rules (e.g. services/server/changedetection). Never for apps whose
+  # git, API or token clients can't pass a browser sign-in, like Forgejo.
   #
   # Off until `users.age` exists beside this file, so hosts build before the secrets are
   # made. Setup (hosts/hoseki/README.md step 9), in the devshell with the YubiKey:
@@ -124,8 +126,8 @@ in
               password_change.disable = true;
             };
 
-            # No forward-auth rules: only OpenID Connect apps use Authelia, and each client
-            # sets its own policy. Authelia requires a non-deny default when there are no rules.
+            # OpenID Connect clients set their own policy. Forward-auth apps add their own
+            # rules, ending in a deny for their domain, so this default only covers the rest.
             access_control.default_policy = "two_factor";
 
             session.cookies = [
@@ -150,6 +152,18 @@ in
         environment.systemPackages = [ pkgs.authelia ];
 
         services.traefik.dynamicConfigOptions.http = {
+          # Forward-auth for apps without OpenID Connect: Traefik asks Authelia about each
+          # request, and Authelia answers from access_control.rules.
+          middlewares.authelia.forwardAuth = {
+            address = "http://127.0.0.1:${toString port}/api/authz/forward-auth";
+            trustForwardHeader = true;
+            authResponseHeaders = [
+              "Remote-User"
+              "Remote-Groups"
+              "Remote-Email"
+              "Remote-Name"
+            ];
+          };
           services.authelia.loadBalancer.servers = [ { url = "http://127.0.0.1:${toString port}"; } ];
           routers.authelia = {
             entryPoints = [ "websecure" ];
