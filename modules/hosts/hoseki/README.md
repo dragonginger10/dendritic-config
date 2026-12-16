@@ -123,7 +123,7 @@ All commands run from the repo root.
     part is by hand. Make Immich's client secret, rekey, deploy:
     ```sh
     agenix generate && agenix rekey -a && git add modules/services .secrets/hoseki
-    agenix view   # pick modules/services/server/immich/oidc-secret.age: the secret to paste below
+    sudo cat /run/agenix/immich-oidc-secret   # on hoseki after deploying; or `agenix view` locally
     ```
     Then in Immich, Administration → Settings → Authentication Settings → OAuth:
     - Issuer URL `https://auth.dragonslibrary.xyz`, Client ID `immich`, Client Secret from above

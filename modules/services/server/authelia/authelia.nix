@@ -51,6 +51,31 @@ in
       };
 
       config = lib.mkIf config.preferences.authelia.enable {
+        # For apps' client secrets: the PBKDF2 digest Authelia keeps of the plain secret in
+        # the generator's one dependency. Use as
+        #   generator = { dependencies = [ config.secrets.<app>-oidc-secret ]; script = "authelia-digest"; };
+        # Fails instead of writing an empty digest, which Authelia refuses at startup.
+        age.generators.authelia-digest =
+          {
+            pkgs,
+            lib,
+            decrypt,
+            deps,
+            ...
+          }:
+          let
+            dep = lib.head deps;
+          in
+          ''
+            pw=$(${decrypt} ${lib.escapeShellArg dep.file})
+            if [ -z "$pw" ]; then
+              echo ${lib.escapeShellArg "authelia-digest: ${dep.file} decrypted to nothing"} >&2
+              exit 1
+            fi
+            ${pkgs.authelia}/bin/authelia crypto hash generate pbkdf2 --variant sha512 --password "$pw" \
+              | ${pkgs.gnused}/bin/sed -n 's/^Digest: //p' | ${pkgs.gnugrep}/bin/grep .
+          '';
+
         secrets = {
           # The users database, YAML. The password is an argon2 hash from
           # `nix run nixpkgs#authelia -- crypto hash generate argon2`:
