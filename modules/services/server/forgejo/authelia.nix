@@ -27,7 +27,7 @@
         forgejo-oidc-secret = {
           rekeyFile = ./oidc-secret.age;
           owner = cfg.user;
-          group = cfg.group;
+          inherit (cfg) group;
           mode = "0400";
           generator.script = "alnum";
         };
