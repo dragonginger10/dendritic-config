@@ -11,11 +11,23 @@ in
   # Database is the local PostgreSQL (shared with Immich) over its unix socket, so no
   # secrets are needed. Sign-ups are off: create the admin with the command in
   # hosts/hoseki/README.md after the first deploy.
+  # The landing page for signed-out visitors ("The Dragon's Library") is in landing/:
+  # home.tmpl replaces Forgejo's own, and its CSS, script and fonts are served from
+  # /assets/landing/. Both are linked into the custom dir from the Nix store.
   flake.modules.nixos.forgejo =
-    { config, ... }:
+    { config, pkgs, ... }:
     let
       cfg = config.services.forgejo;
       srv = cfg.settings.server;
+
+      homeTemplate = ./landing/home.tmpl;
+      landingAssets = pkgs.runCommand "forgejo-landing-assets" { } ''
+        mkdir -p $out/fonts
+        cp ${./landing/landing.css} $out/landing.css
+        cp ${./landing/landing.js} $out/landing.js
+        cp ${pkgs.fraunces}/share/fonts/truetype/Fraunces72pt-Regular.ttf $out/fonts/Fraunces-Regular.ttf
+        cp ${pkgs.fraunces}/share/fonts/truetype/Fraunces72pt-SemiBold.ttf $out/fonts/Fraunces-SemiBold.ttf
+      '';
     in
     {
       services.forgejo = {
@@ -64,6 +76,20 @@ in
           mailer.ENABLED = false;
         };
       };
+
+      # Landing page: link the template and assets from the store into the custom dir.
+      # Forgejo caches templates, so restart it when either changes.
+      systemd.tmpfiles.rules = [
+        "d '${cfg.customDir}/templates' 0750 ${cfg.user} ${cfg.group} - -"
+        "d '${cfg.customDir}/public' 0750 ${cfg.user} ${cfg.group} - -"
+        "d '${cfg.customDir}/public/assets' 0750 ${cfg.user} ${cfg.group} - -"
+        "L+ '${cfg.customDir}/templates/home.tmpl' - - - - ${homeTemplate}"
+        "L+ '${cfg.customDir}/public/assets/landing' - - - - ${landingAssets}"
+      ];
+      systemd.services.forgejo.restartTriggers = [
+        homeTemplate
+        landingAssets
+      ];
 
       # The `forgejo` CLI, for `forgejo admin ...` (run it as the forgejo user).
       environment.systemPackages = [ cfg.package ];
