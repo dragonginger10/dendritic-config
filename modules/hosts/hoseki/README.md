@@ -75,6 +75,36 @@ All commands run from the repo root.
    ssh -T -p 2222 git@git.dragonslibrary.xyz   # after adding your key in the web UI
    ```
    Git over SSH uses Forgejo's own SSH server on port 2222, not the system sshd on 22.
+9. **Authelia** (`auth.dragonslibrary.xyz`, single sign-on). The module stays off until
+   `users.age` exists, so make the secrets first, in the devshell with the YubiKey:
+   ```sh
+   nix run nixpkgs#authelia -- crypto hash generate argon2   # asks for your new password, prints a hash
+   agenix edit modules/services/server/authelia/users.age
+   agenix generate     # random keys, and Forgejo's client secret + its digest
+   agenix rekey -a && git add modules/services .secrets/hoseki
+   ```
+   `users.age` holds (the hash from the first command):
+   ```yaml
+   users:
+     <username>:
+       displayname: "<name>"
+       password: "$argon2id$v=19$..."
+       email: <email>
+       groups: [admins]
+   ```
+   Deploy, open `https://auth.dragonslibrary.xyz`, sign in and register the YubiKey, then an
+   authenticator app as a backup. There is no mail: read the one-time code Authelia asks for with
+   ```sh
+   sudo cat /var/lib/authelia-main/notification.txt
+   systemctl status authelia-main   # if the page doesn't load
+   ```
+   Lost the YubiKey and the app: clear both, then sign in with the password and register again.
+   ```sh
+   db="--sqlite.path /var/lib/authelia-main/db.sqlite3 --encryption-key $(sudo cat /run/agenix/authelia-storage)"
+   sudo -u authelia-main authelia storage user webauthn delete <username> --all $db
+   sudo -u authelia-main authelia storage user totp delete <username> $db
+   ```
+   Forgotten password: new hash in `users.age`, rekey, deploy.
 
 ## Day-to-day
 
