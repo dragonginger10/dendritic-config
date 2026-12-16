@@ -32,19 +32,7 @@
           mode = "0400";
           generator = {
             dependencies = [ config.secrets.miniflux-oidc-secret ];
-            script =
-              {
-                pkgs,
-                lib,
-                decrypt,
-                deps,
-                ...
-              }:
-              ''
-                ${pkgs.authelia}/bin/authelia crypto hash generate pbkdf2 --variant sha512 \
-                  --password "$(${decrypt} ${lib.escapeShellArg (lib.head deps).file})" \
-                  | ${pkgs.gnused}/bin/sed -n 's/^Digest: //p'
-              '';
+            script = "authelia-digest";
           };
         };
       };

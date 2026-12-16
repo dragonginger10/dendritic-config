@@ -14,11 +14,11 @@
     in
     lib.mkIf (config.preferences.authelia.enable or false) {
       secrets = {
-        # Client secret, plain. Pasted once into Immich's OAuth settings; read it with
-        # `agenix view`. Never deployed: Immich keeps its own copy in its database.
+        # Client secret, plain. Pasted once into Immich's OAuth settings: read it with
+        # `agenix view`, or `sudo cat /run/agenix/immich-oidc-secret` on hoseki.
         immich-oidc-secret = {
           rekeyFile = ./oidc-secret.age;
-          intermediary = true;
+          mode = "0400";
           generator.script = "alnum";
         };
         # The same secret as a PBKDF2 digest, which is all Authelia keeps.
@@ -29,19 +29,7 @@
           mode = "0400";
           generator = {
             dependencies = [ config.secrets.immich-oidc-secret ];
-            script =
-              {
-                pkgs,
-                lib,
-                decrypt,
-                deps,
-                ...
-              }:
-              ''
-                ${pkgs.authelia}/bin/authelia crypto hash generate pbkdf2 --variant sha512 \
-                  --password "$(${decrypt} ${lib.escapeShellArg (lib.head deps).file})" \
-                  | ${pkgs.gnused}/bin/sed -n 's/^Digest: //p'
-              '';
+            script = "authelia-digest";
           };
         };
       };
