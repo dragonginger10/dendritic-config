@@ -16,13 +16,26 @@ in
   #   /api/  the REST API, which needs the API key from Settings → API (x-api-key header)
   #   /rss   the RSS feeds, which need the token in their URL (e.g. for Miniflux)
   #
+  # Alerts go to Snikket over XMPP from a normal account made with an invite (hosts/hoseki
+  # README step 12); its Apprise URL, password included, is set in the web UI.
+  #
   # State: JSON files and page snapshots in /var/lib/changedetection-io, in the restic backup.
   flake.modules.nixos.changedetection =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     lib.mkMerge [
       {
         services.changedetection-io = {
           enable = true;
+          # Apprise's XMPP notifications (alerts in Snikket) need slixmpp, which nixpkgs leaves
+          # out; without it `xmpps://` URLs are refused as unknown.
+          package = pkgs.changedetection-io.overridePythonAttrs (old: {
+            dependencies = old.dependencies ++ [ pkgs.python3Packages.slixmpp ];
+          });
           listenAddress = "127.0.0.1";
           # Not the module's default 5000: Prosody's file-transfer proxy (Snikket) has it.
           inherit port;
