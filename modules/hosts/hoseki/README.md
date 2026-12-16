@@ -106,6 +106,21 @@ All commands run from the repo root.
    ```
    Forgotten password: new hash in `users.age`, rekey, deploy.
 
+   Forgejo adds "Sign in with Authelia" on its own (`systemctl status forgejo-authelia`). The first
+   time, Forgejo asks for your existing username and password to link the accounts.
+10. **Immich sign-in through Authelia.** Immich's OAuth settings live in its admin UI, so this
+    part is by hand. Make Immich's client secret, rekey, deploy:
+    ```sh
+    agenix generate && agenix rekey -a && git add modules/services .secrets/hoseki
+    agenix view   # pick modules/services/server/immich/oidc-secret.age: the secret to paste below
+    ```
+    Then in Immich, Administration → Settings → Authentication Settings → OAuth:
+    - Issuer URL `https://auth.dragonslibrary.xyz`, Client ID `immich`, Client Secret from above
+    - Scope `openid profile email`, Token Endpoint Auth Method `client_secret_basic`
+    - Button Text `Login with Authelia`, Auto Register off
+    Then link your account: sign in with your Immich password, open Account Settings → OAuth and
+    press "Link to OAuth". Keep the password login on as the fallback.
+
 ## Day-to-day
 
 - Config change: `just deploy hoseki cinnabar <ip>`
