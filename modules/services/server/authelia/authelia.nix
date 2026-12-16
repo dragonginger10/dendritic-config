@@ -34,12 +34,20 @@ in
       };
     in
     {
-      # Other services (e.g. Forgejo) check this before registering an OpenID Connect client.
-      options.preferences.authelia.enable = lib.mkOption {
-        type = lib.types.bool;
-        default = builtins.pathExists ./users.age;
-        defaultText = lib.literalExpression "builtins.pathExists ./users.age";
-        description = "Whether Authelia runs. On once its users file exists.";
+      # Other services (e.g. Forgejo) read these to register as OpenID Connect clients.
+      options.preferences.authelia = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = builtins.pathExists ./users.age;
+          defaultText = lib.literalExpression "builtins.pathExists ./users.age";
+          description = "Whether Authelia runs. On once its users file exists.";
+        };
+        url = lib.mkOption {
+          type = lib.types.str;
+          default = "https://${domain}";
+          readOnly = true;
+          description = "Authelia's public URL, the OpenID Connect issuer.";
+        };
       };
 
       config = lib.mkIf config.preferences.authelia.enable {
