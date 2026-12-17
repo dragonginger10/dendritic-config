@@ -132,6 +132,21 @@ All commands run from the repo root.
     Then link your account: sign in with your Immich password, open Account Settings → OAuth and
     press "Link to OAuth". Keep the password login on as the fallback.
 
+12. **changedetection.io** (`changes.dragonslibrary.xyz`, website change alerts). No secrets. It's
+    only published while Authelia runs, and only for Authelia's `admins` group. Deploy, open the
+    site and sign in through Authelia. Leave changedetection.io's own password (Settings →
+    General) off: Authelia already guards the site.
+    - Alerts in Snikket: make an account for the alerts, then point changedetection.io at it.
+      ```sh
+      sudo snikket-create-invite   # open the link, sign up as `alerts` with a long random password
+      ```
+      In changedetection.io, Settings → Notifications, add
+      `xmpps://alerts:<password>@chat.dragonslibrary.xyz/<you>@chat.dragonslibrary.xyz`
+      and press "Send test notification". In the Snikket app, add `alerts@chat.dragonslibrary.xyz`
+      as a contact so its messages land in a normal chat.
+    - RSS: the feed icon on the watch list gives a `/rss?token=…` URL; it works in Miniflux.
+    - API: Settings → API shows the key. `/api/` and `/rss` skip Authelia and check their own key.
+
 ## Day-to-day
 
 - Config change: `just deploy hoseki cinnabar <ip>`

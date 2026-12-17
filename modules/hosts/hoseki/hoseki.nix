@@ -15,6 +15,7 @@
       forgejo
       authelia
       miniflux
+      changedetection
       backup
     ];
 

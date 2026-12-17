@@ -17,6 +17,7 @@
         prosody
         forgejo
         postgresqlBackup
+        changedetection-io
         ;
     in
     {
@@ -56,6 +57,8 @@
           ++ lib.optional forgejo.enable forgejo.dump.backupDir
           # Authelia: its SQLite database (registered YubiKeys and app codes, consents).
           ++ lib.optional (config.preferences.authelia.enable or false) "/var/lib/authelia-main"
+          # changedetection.io: watches, settings and page history, all JSON and text files.
+          ++ lib.optional changedetection-io.enable changedetection-io.datastorePath
           # Nightly pg_dumps (01:15) of the databases listed in services.postgresqlBackup,
           # e.g. Miniflux's. Restore with `zcat <db>.sql.gz | sudo -u postgres psql`.
           ++ lib.optional postgresqlBackup.enable postgresqlBackup.location;
