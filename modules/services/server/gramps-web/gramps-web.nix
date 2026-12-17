@@ -67,6 +67,9 @@ in
       '';
       api = pkgs.local.gramps-web-api;
       unit = config.systemd.services.gramps-web;
+      addons = pkgs.local.gramps-web-addons;
+      # Gramps' per-user addon folder: $GRAMPSHOME/gramps/gramps<major><minor>/plugins.
+      pluginDir = "${stateDir}/gramps/gramps${lib.concatStrings (lib.take 2 (lib.splitVersion pkgs.gramps.version))}/plugins";
     in
     {
       # For the backup module, which can't look for the unit in systemd.services (recursion).
@@ -120,6 +123,8 @@ in
             wantedBy = [ "multi-user.target" ];
             after = [ "network.target" ];
             inherit environment;
+            # Picks up new addons; tmpfiles relinks them on switch.
+            restartTriggers = [ addons ];
             serviceConfig = {
               User = user;
               Group = user;
@@ -191,7 +196,15 @@ in
               mv ${dumpDir}/new ${dumpDir}/current
             '';
           };
-          tmpfiles.rules = [ "d ${dumpDir} 0700 ${user} ${user} -" ];
+          tmpfiles.rules = [
+            "d ${dumpDir} 0700 ${user} ${user} -"
+            # The addons Gramps Web expects (packages/gramps-web-addons.nix); without
+            # FilterRules the relationship graph fails with "Not Found". The folder itself is
+            # the link: Gramps doesn't follow links to single addons inside it.
+            "d ${stateDir}/gramps 0750 ${user} ${user} -"
+            "d ${dirOf pluginDir} 0750 ${user} ${user} -"
+            "L+ ${pluginDir} - - - - ${addons}"
+          ];
         };
 
         services.traefik.dynamicConfigOptions.http = {
