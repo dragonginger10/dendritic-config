@@ -8,6 +8,7 @@ asks upstream for the latest one:
   * a tag or release pin  -> newest GitHub release, else newest git tag
   * a commit pin          -> head of the repo's default branch
   * claude-desktop        -> Anthropic's apt repo
+  * a PyPI sdist (fetchPypi) -> the project's latest version on PyPI
   * passthru.upstreamFollows = "<pkg>" -> skipped: its pin is set by that
     package's bump (prosody-snikket follows snikket-server)
 
@@ -171,6 +172,20 @@ def check_apt(name: str, info: dict) -> Result:
     return Result(name, "apt", info["version"], latest, APT_PACKAGES)
 
 
+PYPI_URL = re.compile(
+    r"(?:mirror://pypi|https://files\.pythonhosted\.org/packages/source)/./([^/]+)/"
+)
+
+
+def check_pypi(name: str, info: dict) -> Result:
+    project = PYPI_URL.match(info["url"]).group(1)
+    data = json.loads(http_get(f"https://pypi.org/pypi/{project}/json"))
+    latest = data["info"]["version"]
+    if version_key(latest) <= version_key(info["version"]):
+        latest = info["version"]
+    return Result(name, "release", info["version"], latest, f"https://pypi.org/project/{project}/")
+
+
 def check(name: str, info: dict) -> Result:
     if info.get("follows"):
         v = info.get("version") or "?"
@@ -178,6 +193,8 @@ def check(name: str, info: dict) -> Result:
     try:
         if info["url"] and "downloads.claude.ai" in info["url"]:
             return check_apt(name, info)
+        if info["url"] and PYPI_URL.match(info["url"]):
+            return check_pypi(name, info)
         if info["owner"] or (info["url"] and "github.com" in info["url"]):
             return check_github(name, info)
         raise RuntimeError("source is not on GitHub and has no custom check")

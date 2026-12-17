@@ -26,6 +26,7 @@
         desko
         dev
         gaming
+        gramps
         media
         proton
         printing

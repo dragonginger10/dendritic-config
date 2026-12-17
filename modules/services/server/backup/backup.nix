@@ -59,6 +59,11 @@
           ++ lib.optional (config.preferences.authelia.enable or false) "/var/lib/authelia-main"
           # changedetection.io: watches, settings and page history, all JSON and text files.
           ++ lib.optional changedetection-io.enable changedetection-io.datastorePath
+          # Gramps Web: its nightly database copies (02:45) and the media files.
+          ++ lib.optionals (config.preferences.gramps-web.enable or false) [
+            "/var/backup/gramps-web"
+            "/var/lib/gramps-web/media"
+          ]
           # Nightly pg_dumps (01:15) of the databases listed in services.postgresqlBackup,
           # e.g. Miniflux's. Restore with `zcat <db>.sql.gz | sudo -u postgres psql`.
           ++ lib.optional postgresqlBackup.enable postgresqlBackup.location;

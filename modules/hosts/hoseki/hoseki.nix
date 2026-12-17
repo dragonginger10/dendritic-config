@@ -16,6 +16,7 @@
       authelia
       miniflux
       changedetection
+      gramps-web
       backup
     ];
 
