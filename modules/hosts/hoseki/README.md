@@ -147,6 +147,22 @@ All commands run from the repo root.
     - RSS: the feed icon on the watch list gives a `/rss?token=…` URL; it works in Miniflux.
     - API: Settings → API shows the key. `/api/` and `/rss` skip Authelia and check their own key.
 
+13. **Gramps Web** (`tree.dragonslibrary.xyz`, family tree). Make its secrets (session key and
+    the client secret for Authelia), rekey, deploy:
+    ```sh
+    agenix generate && agenix rekey -a && git add modules/services .secrets/hoseki
+    ```
+    Roles come from Authelia groups at every login: `admins` → Admin, `family-editors` → Editor,
+    `family` → Member (reads the tree, private records hidden). Anyone in none of them gets a
+    disabled account. Add relatives to Authelia's users file (`agenix edit
+    modules/services/server/authelia/users.age`) with one of those groups, then redeploy.
+    Open the site and press "Authelia"; the first login makes your account. The tree "Family
+    Tree" is made on first start: import a GEDCOM or Gramps XML from the Import page.
+    - Desktop sync from phos: make a local account, since the addon can't sign in through
+      Authelia: `sudo gramps-web user add <name> '<password>' --role 4` on hoseki. In Gramps on
+      phos, install "Gramps Web Sync" from the addon manager, then Tools → Family Tree
+      Processing → Gramps Web Sync with `https://tree.dragonslibrary.xyz` and that account.
+
 ## Day-to-day
 
 - Config change: `just deploy hoseki cinnabar <ip>`
