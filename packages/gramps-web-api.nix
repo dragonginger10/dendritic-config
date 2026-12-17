@@ -121,7 +121,8 @@ python3Packages.buildPythonApplication (finalAttrs: {
   '';
 
   # Upstream ships no scripts: the Docker image runs `python -m gramps_webapi`
-  # for the CLI and gunicorn for the server. Give both a name so the wrapper
+  # for the CLI, gunicorn for the server and celery for the task worker. Give
+  # each a name so the wrapper
   # puts the dependencies, typelibs and tools on their paths.
   postInstall = ''
     mkdir -p $out/share/gramps-web-api
@@ -136,6 +137,11 @@ python3Packages.buildPythonApplication (finalAttrs: {
     #!${python3Packages.python.interpreter}
     from gunicorn.app.wsgiapp import run
     run()
+    PY
+    cat > $out/bin/gramps-web-api-celery <<PY
+    #!${python3Packages.python.interpreter}
+    from celery.__main__ import main
+    main()
     PY
     chmod +x $out/bin/*
   '';

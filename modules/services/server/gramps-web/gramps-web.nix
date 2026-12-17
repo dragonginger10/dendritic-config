@@ -11,7 +11,8 @@ in
   #
   # One tree, "Family Tree", made on first start. Gramps keeps it in SQLite under
   # gramps/grampsdb/, with users and the search index in SQLite beside it: no PostgreSQL.
-  # No Celery worker (saves ~200 MB): imports, exports and reports run inside the request.
+  # A Celery worker (gramps-web-celery) runs the background tasks, with Redis on a Unix socket
+  # as its queue. The Gramps Web Sync addon refuses to sync without one; it costs ~250 MB.
   # No mail on hoseki, so no sign-up or password-reset mails; sign-ups are off.
   #
   # Admin CLI: `sudo gramps-web <args>`, e.g. `sudo gramps-web user add <name> <pw> --role 4`
@@ -30,6 +31,8 @@ in
     }:
     let
       user = "gramps-web";
+      redis = config.services.redis.servers.gramps-web;
+      queue = "redis+socket://${redis.unixSocket}";
       environment = {
         GRAMPSWEB_TREE = "Family Tree";
         GRAMPSWEB_BASE_URL = "https://${domain}";
@@ -46,6 +49,9 @@ in
         GRAMPSWEB_PROXY_FIX_X_FOR = "1";
         GRAMPSWEB_REGISTRATION_DISABLED = "true";
         GRAMPSWEB_DISABLE_TELEMETRY = "true";
+        # The task queue: the web app sends tasks, gramps-web-celery runs them.
+        GRAMPSWEB_CELERY_CONFIG__broker_url = queue;
+        GRAMPSWEB_CELERY_CONFIG__result_backend = queue;
         # Gramps' own config, plugins and trees: ${stateDir}/gramps (trees in grampsdb/).
         HOME = stateDir;
         GRAMPSHOME = stateDir;
@@ -55,7 +61,7 @@ in
         LOCALE_ARCHIVE = "${config.i18n.glibcLocales}/lib/locale/locale-archive";
       };
       # Reads the secrets from systemd credentials into the environment, then runs the
-      # command: the server, `user migrate` before it, or the admin CLI.
+      # command: the server, `user migrate` before it, the task worker or the admin CLI.
       withSecrets = pkgs.writeShellScript "gramps-web-env" ''
         GRAMPSWEB_SECRET_KEY=$(< "$CREDENTIALS_DIRECTORY/secret-key")
         export GRAMPSWEB_SECRET_KEY
@@ -94,9 +100,14 @@ in
             isSystemUser = true;
             group = user;
             home = stateDir;
+            # For the Redis socket, which is mode 660.
+            extraGroups = [ redis.group ];
           };
           groups.${user} = { };
         };
+
+        # The task queue, on a Unix socket only (a named server listens on no port).
+        services.redis.servers.gramps-web.enable = true;
 
         # The admin CLI, run in the service's environment and credentials.
         environment.systemPackages = [
@@ -118,83 +129,127 @@ in
         ];
 
         systemd = {
-          services.gramps-web = {
-            description = "Gramps Web";
-            wantedBy = [ "multi-user.target" ];
-            after = [ "network.target" ];
-            inherit environment;
-            # Picks up new addons; tmpfiles relinks them on switch.
-            restartTriggers = [ addons ];
-            serviceConfig = {
-              User = user;
-              Group = user;
-              StateDirectory = "gramps-web gramps-web/media";
-              StateDirectoryMode = "0750";
-              CacheDirectory = "gramps-web";
-              WorkingDirectory = stateDir;
-              LoadCredential = [ "secret-key:${config.secrets.gramps-web-secret-key.path}" ];
-              # Upgrades the users database schema after a package bump; a no-op otherwise.
-              ExecStartPre = "${withSecrets} ${lib.getExe api} user migrate";
-              ExecStart = lib.escapeShellArgs [
-                withSecrets
-                "${api}/bin/gramps-web-api-gunicorn"
-                "--workers"
-                "2"
-                "--bind"
-                "127.0.0.1:${toString port}"
-                # Imports and exports run inside the request without Celery; match Traefik's
-                # 600 s read timeout so big GEDCOM files finish.
-                "--timeout"
-                "600"
-                "--limit-request-line"
-                "8190"
-                "gramps_webapi.wsgi:app"
+          services = {
+            gramps-web = {
+              description = "Gramps Web";
+              wantedBy = [ "multi-user.target" ];
+              after = [
+                "network.target"
+                "redis-gramps-web.service"
               ];
-              Restart = "on-failure";
-              # Keep it from starving Immich or Forgejo on hoseki's 4 GB. Measured locally: about
-              # 250 MB per worker after a few requests, 500 MB in all.
-              MemoryMax = "1G";
+              wants = [ "redis-gramps-web.service" ];
+              inherit environment;
+              # Picks up new addons; tmpfiles relinks them on switch.
+              restartTriggers = [ addons ];
+              serviceConfig = {
+                User = user;
+                Group = user;
+                StateDirectory = "gramps-web gramps-web/media";
+                StateDirectoryMode = "0750";
+                CacheDirectory = "gramps-web";
+                WorkingDirectory = stateDir;
+                LoadCredential = [ "secret-key:${config.secrets.gramps-web-secret-key.path}" ];
+                # Upgrades the users database schema after a package bump; a no-op otherwise.
+                ExecStartPre = "${withSecrets} ${lib.getExe api} user migrate";
+                ExecStart = lib.escapeShellArgs [
+                  withSecrets
+                  "${api}/bin/gramps-web-api-gunicorn"
+                  "--workers"
+                  "2"
+                  "--bind"
+                  "127.0.0.1:${toString port}"
+                  # Some imports and exports still run inside the request; match Traefik's
+                  # 600 s read timeout so big GEDCOM files finish.
+                  "--timeout"
+                  "600"
+                  "--limit-request-line"
+                  "8190"
+                  "gramps_webapi.wsgi:app"
+                ];
+                Restart = "on-failure";
+                # Keep it from starving Immich or Forgejo on hoseki's 4 GB. Measured locally: about
+                # 250 MB per worker after a few requests, 500 MB in all.
+                MemoryMax = "1G";
 
-              NoNewPrivileges = true;
-              PrivateTmp = true;
-              PrivateDevices = true;
-              ProtectSystem = "strict";
-              ProtectHome = true;
-              ProtectKernelTunables = true;
-              ProtectKernelModules = true;
-              ProtectControlGroups = true;
-              RestrictSUIDSGID = true;
-              LockPersonality = true;
+                NoNewPrivileges = true;
+                PrivateTmp = true;
+                PrivateDevices = true;
+                ProtectSystem = "strict";
+                ProtectHome = true;
+                ProtectKernelTunables = true;
+                ProtectKernelModules = true;
+                ProtectControlGroups = true;
+                RestrictSUIDSGID = true;
+                LockPersonality = true;
+              };
             };
-          };
 
-          # SQLite-safe copies of the users database and each tree, for restic. Media files are
-          # backed up from the state directory directly; the search index and caches rebuild.
-          # Restore: stop gramps-web, copy the files back to /var/lib/gramps-web, chown gramps-web.
-          services.gramps-web-dump = {
-            description = "Copy Gramps Web's databases for the backup";
-            startAt = "02:45";
-            path = [ pkgs.sqlite ];
-            serviceConfig = {
-              Type = "oneshot";
-              User = user;
-              Group = user;
-              UMask = "0077";
+            # The background task worker: sync with desktop Gramps, imports, exports, reports and
+            # search reindexing. Same user, environment, credentials and files as the web app.
+            gramps-web-celery = {
+              description = "Gramps Web task worker";
+              wantedBy = [ "multi-user.target" ];
+              after = [
+                "network.target"
+                "redis-gramps-web.service"
+                # Let `user migrate` finish before the worker opens the users database.
+                "gramps-web.service"
+              ];
+              requires = [ "redis-gramps-web.service" ];
+              # Tasks (exports, reports) use the addons' filters too.
+              restartTriggers = [ addons ];
+              environment = lib.removeAttrs unit.environment [ "PATH" ];
+              serviceConfig =
+                lib.removeAttrs unit.serviceConfig [
+                  "ExecStartPre"
+                  "ExecStart"
+                  "MemoryMax"
+                ]
+                // {
+                  ExecStart = lib.escapeShellArgs [
+                    withSecrets
+                    "${api}/bin/gramps-web-api-celery"
+                    "--app"
+                    "gramps_webapi.celery"
+                    "worker"
+                    "--loglevel"
+                    "INFO"
+                    # One task at a time is plenty for one family and keeps it small on 4 GB.
+                    "--concurrency"
+                    "1"
+                  ];
+                  MemoryMax = "768M";
+                };
             };
-            script = ''
-              rm -rf ${dumpDir}/new
-              mkdir -p ${dumpDir}/new/grampsdb
-              sqlite3 ${stateDir}/users.sqlite ".backup ${dumpDir}/new/users.sqlite"
-              for tree in ${stateDir}/gramps/grampsdb/*/; do
-                name=$(basename "$tree")
-                mkdir -p ${dumpDir}/new/grampsdb/$name
-                # The tree's other files: its name, backend and undo history.
-                find "$tree" -maxdepth 1 -type f ! -name 'sqlite.db*' -exec cp {} ${dumpDir}/new/grampsdb/$name/ \;
-                sqlite3 "$tree/sqlite.db" ".backup ${dumpDir}/new/grampsdb/$name/sqlite.db"
-              done
-              rm -rf ${dumpDir}/current
-              mv ${dumpDir}/new ${dumpDir}/current
-            '';
+
+            # SQLite-safe copies of the users database and each tree, for restic. Media files are
+            # backed up from the state directory directly; the search index and caches rebuild.
+            # Restore: stop gramps-web, copy the files back to /var/lib/gramps-web, chown gramps-web.
+            gramps-web-dump = {
+              description = "Copy Gramps Web's databases for the backup";
+              startAt = "02:45";
+              path = [ pkgs.sqlite ];
+              serviceConfig = {
+                Type = "oneshot";
+                User = user;
+                Group = user;
+                UMask = "0077";
+              };
+              script = ''
+                rm -rf ${dumpDir}/new
+                mkdir -p ${dumpDir}/new/grampsdb
+                sqlite3 ${stateDir}/users.sqlite ".backup ${dumpDir}/new/users.sqlite"
+                for tree in ${stateDir}/gramps/grampsdb/*/; do
+                  name=$(basename "$tree")
+                  mkdir -p ${dumpDir}/new/grampsdb/$name
+                  # The tree's other files: its name, backend and undo history.
+                  find "$tree" -maxdepth 1 -type f ! -name 'sqlite.db*' -exec cp {} ${dumpDir}/new/grampsdb/$name/ \;
+                  sqlite3 "$tree/sqlite.db" ".backup ${dumpDir}/new/grampsdb/$name/sqlite.db"
+                done
+                rm -rf ${dumpDir}/current
+                mv ${dumpDir}/new ${dumpDir}/current
+              '';
+            };
           };
           tmpfiles.rules = [
             "d ${dumpDir} 0700 ${user} ${user} -"

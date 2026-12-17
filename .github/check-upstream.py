@@ -28,6 +28,8 @@ import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -67,6 +69,10 @@ class Result:
         return self.error is None and self.latest != self.current
 
 
+RETRIES = 3  # attempts per request
+RETRY_STATUS = {429, 500, 502, 503, 504}
+
+
 def http_get(url: str, api: bool = False) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "upstream-check"})
     if api:
@@ -74,8 +80,21 @@ def http_get(url: str, api: bool = False) -> bytes:
         token = os.environ.get("GITHUB_TOKEN")
         if token:
             req.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read()
+    # Retry network blips (timeouts, TLS handshakes, resets) and server-side errors, so
+    # one slow answer from PyPI or GitHub doesn't fail the whole run. A 404 or 403 fails
+    # at once: retrying won't change it.
+    for attempt in range(1, RETRIES + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in RETRY_STATUS or attempt == RETRIES:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt == RETRIES:
+                raise
+        time.sleep(2**attempt)
+    raise AssertionError("unreachable")
 
 
 def gh_api(path: str):
