@@ -4,6 +4,7 @@
       config,
       inputs,
       lib,
+      pkgs,
       ...
     }:
     {
@@ -16,6 +17,9 @@
         dates = "weekly";
         extraArgs = "--keep 5 --keep-since 7d";
       };
+      # `nh os switch --target-host` diffs by running `dix snapshot` on the
+      # target, so every host nh can deploy to needs dix (>= 3.0.0) on PATH.
+      environment.systemPackages = [ pkgs.dix ];
 
       nix =
         let
