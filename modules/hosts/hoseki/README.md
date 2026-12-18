@@ -162,6 +162,11 @@ All commands run from the repo root.
       Authelia: `sudo gramps-web user add <name> '<password>' --role 4` on hoseki. In Gramps on
       phos, install "Gramps Web Sync" from the addon manager, then Tools → Family Tree
       Processing → Gramps Web Sync with `https://tree.dragonslibrary.xyz` and that account.
+    - Gramps MCP on phos (Claude Code reads the tree, read-only): pick a password and save it
+      with `agenix edit modules/features/gramps/gramps-mcp.age` (plaintext: the password
+      alone), then `agenix rekey -a`, `git add`, and switch phos. Make the matching Member
+      account on hoseki: `ssh hoseki sudo gramps-web user add claude-mcp "$(cat
+      /run/agenix/gramps-mcp)" --role 1`. Check with `/mcp` in Claude Code.
 
 ## Day-to-day
 
