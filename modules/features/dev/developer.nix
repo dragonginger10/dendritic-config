@@ -20,10 +20,11 @@
         programs = {
           lazygit.enable = true;
           gh.enable = true;
+          # Through Home Manager so features can hand it MCP servers (programs.mcp).
+          claude-code.enable = true;
         };
         home.packages = with pkgs; [
           local.claude
-          claude-code
           devenv
           # `fj`: CLI for Forgejo (repos, issues, PRs, releases, Actions), like gh for GitHub.
           # homeManager.forgejo points it at git.dragonslibrary.xyz by default.
