@@ -1,6 +1,7 @@
 # hoseki
 
-Linode VPS (us-central) running Traefik, Immich, Snikket, Forgejo and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
+Linode VPS (us-central) running Traefik, Immich, Snikket, Forgejo, Authelia, Miniflux,
+changedetection.io, Gramps Web, restic backups and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
 
 | File | What it is |
 |------|-----------|
@@ -65,8 +66,8 @@ All commands run from the repo root.
    journalctl -u acme-order-renew-chat.dragonslibrary.xyz   # cert for chat, groups.chat, share.chat
    sudo snikket-create-invite --admin                        # first admin account
    ```
-   Open the invite link on a phone with the Snikket app installed. Calls need the TURN ports
-   in the Snikket module open; check them with a call between two phones on mobile data.
+   Open the invite link on a phone with the Snikket app installed. Calls use the TURN ports
+   that the Snikket module opens.
 8. **Forgejo** (`git.dragonslibrary.xyz`). Sign-ups are off, so create your account from the CLI.
    ```sh
    systemctl status forgejo
@@ -105,20 +106,10 @@ All commands run from the repo root.
    sudo -u authelia-main authelia storage user totp delete <username> $db
    ```
    Forgotten password: new hash in `users.age`, rekey, deploy.
-11. **Miniflux** (`rss.dragonslibrary.xyz`, RSS reader). Make its secrets (the fallback admin
-    login, and the client secret for Authelia), rekey, deploy:
-    ```sh
-    agenix generate && agenix rekey -a && git add modules/services .secrets/hoseki
-    ```
-    Open `https://rss.dragonslibrary.xyz` and press "Sign in with Authelia". The first time makes
-    your Miniflux account, an admin because you're in Authelia's `admins` group. The local `admin`
-    account is the fallback for when Authelia is down; its password is in
-    `agenix view` → `modules/services/server/miniflux/admin.age`.
-    Phone apps: in Miniflux, Settings → API Keys (Miniflux API, e.g. for most Android apps) or
-    Settings → Integrations → Fever / Google Reader, then use that key or password in the app.
 
    Forgejo adds "Sign in with Authelia" on its own (`systemctl status forgejo-authelia`). The first
    time, Forgejo asks for your existing username and password to link the accounts.
+
 10. **Immich sign-in through Authelia.** Immich's OAuth settings live in its admin UI, so this
     part is by hand. Make Immich's client secret, rekey, deploy:
     ```sh
@@ -131,6 +122,18 @@ All commands run from the repo root.
     - Button Text `Login with Authelia`, Auto Register off
     Then link your account: sign in with your Immich password, open Account Settings → OAuth and
     press "Link to OAuth". Keep the password login on as the fallback.
+
+11. **Miniflux** (`rss.dragonslibrary.xyz`, RSS reader). Make its secrets (the fallback admin
+    login, and the client secret for Authelia), rekey, deploy:
+    ```sh
+    agenix generate && agenix rekey -a && git add modules/services .secrets/hoseki
+    ```
+    Open `https://rss.dragonslibrary.xyz` and press "Sign in with Authelia". The first time makes
+    your Miniflux account, an admin because you're in Authelia's `admins` group. The local `admin`
+    account is the fallback for when Authelia is down; its password is in
+    `agenix view` → `modules/services/server/miniflux/admin.age`.
+    Phone apps: in Miniflux, Settings → API Keys (Miniflux API, e.g. for most Android apps) or
+    Settings → Integrations → Fever / Google Reader, then use that key or password in the app.
 
 12. **changedetection.io** (`changes.dragonslibrary.xyz`, website change alerts). No secrets. It's
     only published while Authelia runs, and only for Authelia's `admins` group. Deploy, open the
@@ -173,23 +176,3 @@ All commands run from the repo root.
 - Config change: `just deploy hoseki cinnabar <ip>`
 - Infra change: `nix run .#hoseki.plan`, then `nix run .#hoseki`
 - Rebuild the VM from scratch: `nix run .#hoseki.destroy`, then steps 3–6. The storage stays.
-
-## TODO
-
-- [ ] **Drop the hardcoded `root_pass`** in `linode.nix`. Generate it with a `random_password`
-      resource or pass in `authorized_keys`, since Lish console login uses it.
-- [ ] **Make the base image reproducible.** `private/40106193` is a manual upload. Build it from
-      this flake (`system.build.images.linode`) and add an upload step.
-- [ ] **Decrypt secrets with the SSH host key.** Point `age.identityPaths` at
-      `/etc/ssh/ssh_host_ed25519_key` instead of a user key baked into the image.
-- [ ] **Back up the tofu state.** `./hoseki` and `./hoseki-storage` exist on one machine only
-      (gitignored). Move them to an S3 backend in the backup bucket, or copy them somewhere safe.
-- [ ] **Add a tofu `output` for the VM IP** so steps 3–5 don't need `dig`.
-- [ ] **Add a Linode Cloud Firewall** as a second layer under the NixOS firewall: 22/80/443, Forgejo's 2222, plus
-      Snikket's ports (`networking.firewall` in `services/server/snikket/snikket.nix`).
-- [ ] **Alert on failure.** Add `OnFailure=` (ntfy/email) for `restic-backups-hoseki` and failed units.
-- [ ] **Rehearse a restore.** Run a test restore of Immich and Snikket from restic.
-- [ ] **Configure fail2ban.** Right now it runs only the default sshd jail. Add a Traefik
-      auth/404 jail, or keep the defaults on purpose.
-- [ ] **Decide on updates.** Choose between `system.autoUpgrade` and a scheduled `just up` + deploy routine.
-- [ ] **Clean up `server-tools`.** `lazydocker` has no Docker on this host.
