@@ -11,7 +11,7 @@
 }:
 
 let
-  rev = "686d1d6c78f4b7e56b3da710806b0a2cb36d27f6";
+  rev = "753e9a75c0823949273fe61db28944e9e6e12177";
   addon =
     name: hash:
     fetchurl {
@@ -21,7 +21,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "gramps-web-addons";
-  version = "0-unstable-2026-12-13";
+  version = "0-unstable-2026-12-18";
 
   srcs = [
     (addon "FilterRules" "sha256-Y2YCR34C8nlzZoqqU8tQ9A90reFzuDRUnxWmZ+aLEbU=")
