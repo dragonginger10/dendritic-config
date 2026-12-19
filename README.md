@@ -10,9 +10,11 @@ My NixOS and Home-Manager configuration monorepo. Covers a Wayland-first desktop
 | Editor | Neovim (nixvim) — LSP, Treesitter, Telescope, Blink completions; Micro |
 | Desktop | Niri + Noctalia shell, which-key launcher menus, Stylix theming, Ghostty, Plymouth splash |
 | Gaming | Steam + Proton + SteamTinkerLaunch, Gamemode, GPU Screen Recorder, CloneHero, Prism Launcher |
-| Apps | Zen Browser, Mattermost, Antra, Calibre, Proton apps, media tools (ani-cli, yt-dlp, twitch), Flatpak |
-| Dev tooling | Claude Code, opencode, devenv, lazygit |
-| Server | Traefik, Paperless, Filebrowser, fail2ban, agenix secrets, terranix-provisioned Linode |
+| Apps | Zen Browser, Mattermost, Antra, Calibre, Newsflash, Dino (XMPP), Gramps, Proton apps, media tools (ani-cli, yt-dlp, twitch), Flatpak |
+| Dictation | asryx (Mod+A) |
+| Networking | Tailscale, Syncthing |
+| Dev tooling | Claude Code, opencode, devenv, lazygit, gh, fj (Forgejo CLI), project templates via `dvt` |
+| Server | Traefik, Immich, Snikket, Forgejo, Authelia SSO, Miniflux, changedetection.io, Gramps Web, restic backups, fail2ban, agenix secrets, terranix-provisioned Linode |
 | Custom packages | Small apps and themes in `packages/` |
 
 ## Directory Structure
@@ -26,9 +28,10 @@ dendritic-config/
 │   ├── lib/           # custom options & helpers: nixosHosts, homeConfigs, user helper, preferences
 │   ├── system/        # core NixOS: base, boot, sound, fonts, stylix, vm
 │   ├── features/      # one dir per feature, each holding its NixOS + Home-Manager parts
-│   │   ├── shell/  editors/  desktop/  niri/  gaming/  dev/
-│   │   └── media/  proton/  work/  printing/  virt/
-│   ├── services/      # syncthing, wbtv; server/ holds homelab services (traefik, paperless, …)
+│   │   ├── shell/  editors/  desktop/  niri/  gaming/  dev/  ai/
+│   │   ├── media/  chat/  gramps/  asryx/  tailscale/  proton/
+│   │   └── work/  printing/  virt/
+│   ├── services/      # syncthing, wbtv; server/ holds homelab services (traefik, immich, forgejo, …)
 │   ├── hosts/         # phos, wonderland, wsl, hoseki, mini — hardware + feature list
 │   ├── users/         # dragon, cinnabar — account + Home-Manager entry
 │   └── secrets/       # shared agenix secrets
@@ -88,11 +91,11 @@ In nushell, `use scripts/pkgs.nu` gives a `pkgs <host>` command that returns a t
 
 | Host | Type | DE / Compositor | Notable extras |
 |------|------|-----------------|----------------|
-| phos | Desktop | Niri + Noctalia (Wayland) | Gaming, GPU Screen Recorder, Claude Code |
+| phos | Desktop | Niri + Noctalia (Wayland) | Gaming, GPU Screen Recorder, Claude Code, Tailscale, Gramps |
 | wonderland | Laptop | COSMIC | Slack, no gaming modules |
-| hoseki | Linode VPS | headless | Traefik, Paperless, Filebrowser, fail2ban |
-| mini | VM | LXQT + LightDM | Minimal config for testing |
-| wsl | WSL | headless | NixOS-WSL integration |
+| hoseki | Linode VPS | headless | Public homelab on `*.dragonslibrary.xyz`. Services and deploy steps: [its README](modules/hosts/hoseki/README.md) |
+| mini | VM | LXQT + LightDM | Minimal config for testing (disabled) |
+| wsl | WSL | headless | NixOS-WSL integration, dev tools |
 
 ## Adding a New Host
 
