@@ -14,7 +14,7 @@ Any old commit must rebuild cleanly on its host.
 
 ## Never commit something broken
 
-4. **`main` always builds every active host.** This is a hard rule. CI evaluates every host and builds each host whose system derivation the change touches. Don't merge with a red `ci-ok` check. A host that is broken or unused is fixed or set to `nixosHosts.<host>.enable = false` (see rule 11). It is never left failing.
+4. **`main` always builds every active host.** This is a hard rule. CI evaluates every host and builds each host whose system derivation the change touches. Don't merge with a red `ci-ok` check. A host that is broken or unused is fixed or set to `nixosHosts.<host>.enable = false`. It is never left failing.
 5. **Lock bumps get their own commits.** `flake.lock` changes are never mixed with config changes, so either one can be reverted alone. Package bumps in `packages/` are config changes, not lock bumps.
 
 JP runs `just test <host>` before `just switch`. Don't run `just switch` unless asked.
@@ -29,9 +29,8 @@ JP runs `just test <host>` before `just switch`. Don't run `just switch` unless 
 8. **Modules are dendritic on flake-parts.** Every file under `modules/` is a flake-parts module, and each feature lives in one place.
 9. **Hosts only import features.** No package lists or service config in a host file.
 10. **Never hardcode the username or home path.** Use `config.preferences.user.name` / `config.users.users.<u>.home`.
-11. **No dead modules.** Delete modules nothing imports, unless they are WIP under a `/_` path. A host that doesn't build is fixed or disabled on purpose.
-12. **Inputs follow our nixpkgs.** Give every new input `inputs.nixpkgs.follows = "nixpkgs"` (and `flake-parts.follows` where it has one) so the lock holds one nixpkgs. The exception is `determinate`'s own Nix, which keeps its nixpkgs so it stays on Determinate's binary cache. `nixpkgs-stable` is deliberate.
-13. **No global `allowUnfree = true`.** Allow unfree packages by name with `nixpkgs.allowedUnfreePackages = [ "<pname>" ];` in the feature that needs them; `system/nix/unfree.nix` turns that list into the predicate. CI tooling under `.github/` is exempt.
+11. **Inputs follow our nixpkgs.** Give every new input `inputs.nixpkgs.follows = "nixpkgs"` (and `flake-parts.follows` where it has one) so the lock holds one nixpkgs. The exception is `determinate`'s own Nix, which keeps its nixpkgs so it stays on Determinate's binary cache. `nixpkgs-stable` is deliberate.
+12. **No global `allowUnfree = true`.** Allow unfree packages by name with `nixpkgs.allowedUnfreePackages = [ "<pname>" ];` in the feature that needs them; `system/nix/unfree.nix` turns that list into the predicate. CI tooling under `.github/` is exempt.
 
 ## Gotchas
 
