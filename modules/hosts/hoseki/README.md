@@ -1,7 +1,7 @@
 # hoseki
 
 Linode VPS (us-central) running Traefik, Immich, Snikket, Forgejo, Authelia, Miniflux,
-changedetection.io, Gramps Web, restic backups and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
+changedetection.io, Gramps Web, SpaceTraders Command Center, restic backups and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
 
 | File | What it is |
 |------|-----------|
@@ -170,6 +170,13 @@ All commands run from the repo root.
       alone), then `agenix rekey -a`, `git add`, and switch phos. Make the matching Member
       account on hoseki: `ssh hoseki sudo gramps-web user add claude-mcp "$(cat
       /run/agenix/gramps-mcp)" --role 1`. Check with `/mcp` in Claude Code.
+
+14. **SpaceTraders Command Center** (`stcc.dragonslibrary.xyz`). No secrets in the config. It's
+    only published while Authelia runs, and only for Authelia's `admins` group. Deploy, open the
+    site, sign in through Authelia and paste your SpaceTraders account token on the setup page
+    (and an agent token to adopt an existing agent). stcc encrypts the tokens with
+    `/var/lib/stcc/secret.key`, which stays out of the backup: after a restore, paste the tokens
+    again in Settings.
 
 ## Day-to-day
 

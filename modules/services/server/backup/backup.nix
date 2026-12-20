@@ -64,6 +64,8 @@
             "/var/backup/gramps-web"
             "/var/lib/gramps-web/media"
           ]
+          # SpaceTraders Command Center: its nightly database copy (02:50), without the key file.
+          ++ lib.optional (config.preferences.stcc.enable or false) "/var/backup/stcc"
           # Nightly pg_dumps (01:15) of the databases listed in services.postgresqlBackup,
           # e.g. Miniflux's. Restore with `zcat <db>.sql.gz | sudo -u postgres psql`.
           ++ lib.optional postgresqlBackup.enable postgresqlBackup.location;
