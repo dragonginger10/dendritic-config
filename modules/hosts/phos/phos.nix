@@ -31,6 +31,7 @@
         media
         proton
         printing
+        redthread
 
         secrets
         syncthing
