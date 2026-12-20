@@ -17,6 +17,7 @@
       miniflux
       changedetection
       gramps-web
+      stcc
       backup
     ];
 
