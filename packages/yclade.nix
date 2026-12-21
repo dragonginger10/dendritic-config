@@ -6,12 +6,12 @@
 
 python3Packages.buildPythonPackage (finalAttrs: {
   pname = "yclade";
-  version = "0.7.1";
+  version = "0.7.2";
   pyproject = true;
 
   src = python3Packages.fetchPypi {
     inherit (finalAttrs) pname version;
-    hash = "sha256-XBd9VrXu1PSeMXnZRk6KSUubtzC2X91ecAPsGtgXbZs=";
+    hash = "sha256-bbl9FuxBeFU43cAM2aX40w5fasGKLBB0OnASg36AUn8=";
   };
 
   build-system = with python3Packages; [
