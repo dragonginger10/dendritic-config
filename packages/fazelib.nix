@@ -17,7 +17,7 @@
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "fazelib";
   # Upstream's only tag (v1.0) predates the native Linux support merged on main.
-  version = "1.0.0-unstable-2026-12-04";
+  version = "1.0-unstable-2026-12-04";
   __structuredAttrs = true;
   strictDeps = true;
 
