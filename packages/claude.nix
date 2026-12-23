@@ -61,11 +61,11 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "claude-desktop";
-  version = "19.39161.4";
+  version = "19.56994.1";
 
   src = fetchurl {
     url = "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_${finalAttrs.version}_amd64.deb";
-    hash = "sha256-3dYcEzza+8ewJabvAw7+ccL8mft4urOU80bbqKSmhqU=";
+    hash = "sha256-biHfmGlmntU1hb8sbRbouNjwel6ybSWfK9OySQ/oh7A=";
   };
 
   nativeBuildInputs = [
