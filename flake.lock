@@ -869,6 +869,7 @@
         "packages": "packages",
         "pkgs-by-name": "pkgs-by-name",
         "stylix": "stylix",
+        "tangled": "tangled",
         "terranix": "terranix",
         "treefmt-nix": "treefmt-nix_2",
         "wrappers": "wrappers",
@@ -954,6 +955,25 @@
         "owner": "nix-systems",
         "repo": "default",
         "type": "github"
+      }
+    },
+    "tangled": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796668999,
+        "narHash": "sha256-k5qfFx6arXOLVx1lVnzSVZtUfaUL87HK6mlVwbRJ2/Y=",
+        "ref": "refs/tags/v1.20.2",
+        "rev": "cb737fdd78d9c4efd7d284495df643d204840fe9",
+        "shallow": true,
+        "type": "git",
+        "url": "https://tangled.org/tangled.org/core"
+      },
+      "original": {
+        "ref": "refs/tags/v1.20.2",
+        "rev": "cb737fdd78d9c4efd7d284495df643d204840fe9",
+        "shallow": true,
+        "type": "git",
+        "url": "https://tangled.org/tangled.org/core"
       }
     },
     "terranix": {
