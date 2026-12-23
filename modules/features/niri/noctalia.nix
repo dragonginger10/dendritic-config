@@ -21,7 +21,12 @@
           "msg"
         ]
         ++ lib.splitString " " cmd;
-      recorder = action: "noctalia-shell ipc call plugin:screen-recorder ${action}";
+      recorder = event: "noctalia msg plugin noctalia/screen_recorder:service all ${event}";
+      # replay-toggle is a silent no-op while the plugin's replay_enabled setting is
+      # off (its default). Settings live in ~/.local/state, not this repo, so the bind
+      # turns it on first. The plugin then shows its "replay active" notification and
+      # switches the bar's recorder widget to the replay glyph.
+      enableReplay = ''noctalia msg config-set 'plugin_settings."noctalia/screen_recorder".replay_enabled' true'';
     in
     {
       settings = {
@@ -50,11 +55,11 @@
         };
         a = {
           desc = "toggle replay";
-          cmd = recorder "toggleReplay";
+          cmd = "${enableReplay} && ${recorder "replay-toggle"}";
         };
         s = {
           desc = "save replay";
-          cmd = recorder "saveReplay";
+          cmd = recorder "replay-save";
         };
       };
     };
