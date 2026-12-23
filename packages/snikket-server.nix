@@ -15,20 +15,20 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "snikket-server";
-  version = "stable.20260611.1-unstable-2026-12-11";
+  version = "0-unstable-2026-12-21";
 
   src = fetchFromGitHub {
     owner = "snikket-im";
     repo = "snikket-server";
-    rev = "7a0dadf34299ea06ecaa6132ef1ceed9bd822806";
-    hash = "sha256-ZXwcrqfAz84jeX4OHaTZ1mfiuAWcP8wXvyxTP5B+71E=";
+    rev = "4276b7f793226376310e5b837ff9ed627f0e2e93";
+    hash = "sha256-7K8L5NHgXso+Kwq3jyM7So1bYm/CRne5xNCrfxeAxNU=";
   };
 
   # prosody_modules.revision in ansible/snikket.yml.
   prosodyModules = fetchhg {
     url = "https://hg.prosody.im/prosody-modules";
-    rev = "4c95ab5c5a1f";
-    hash = "sha256-R30sCnd1BMQihbGfsITeWvkeoi+/q3gDfhTj4tTeBFw=";
+    rev = "ab902813457c";
+    hash = "sha256-6mzr4XSC7UeRQ/jtyTKcK9kmaY2nxHLBhM6Tpb2Tl6o=";
   };
 
   dontConfigure = true;
