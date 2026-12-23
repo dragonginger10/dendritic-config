@@ -21,7 +21,7 @@
           "msg"
         ]
         ++ lib.splitString " " cmd;
-      recorder = action: "noctalia-shell ipc call plugin:screen-recorder ${action}";
+      recorder = event: "noctalia msg plugin noctalia/screen_recorder:service all ${event}";
     in
     {
       settings = {
@@ -50,11 +50,11 @@
         };
         a = {
           desc = "toggle replay";
-          cmd = recorder "toggleReplay";
+          cmd = recorder "replay-toggle";
         };
         s = {
           desc = "save replay";
-          cmd = recorder "saveReplay";
+          cmd = recorder "replay-save";
         };
       };
     };
