@@ -18,7 +18,7 @@ let
 in
 python3Packages.buildPythonApplication (finalAttrs: {
   pname = "snikket-web-portal";
-  version = "0-unstable-2026-12-04";
+  version = "stable.20260611.1-unstable-2026-12-04";
   # No packaging metadata upstream: the Docker image copies the source tree.
   pyproject = false;
 
