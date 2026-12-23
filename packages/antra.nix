@@ -10,10 +10,10 @@
 
 let
   pname = "antra";
-  version = "2.0.0";
+  version = "3.0.0";
   src = fetchurl {
     url = "https://github.com/anandprtp/Antra/releases/download/v${version}/Antra-Linux.AppImage";
-    hash = "sha256-0Mgro92rmaFdOZ4sq58q8/SGUxPUAwIYDlpVoFnqSro=";
+    hash = "sha256-UvpfkFjPmqybBi0MFnWfKc0FmqHqmpoePGxqP29JD54=";
   };
 
   wrapped = appimageTools.wrapType2 {
@@ -31,7 +31,7 @@ let
     cp ${
       fetchurl {
         # pinned to the release tag; `main` changes and breaks the hash
-        url = "https://raw.githubusercontent.com/anandprtp/Antra/v${version}/antra-wails/build/appicon.png";
+        url = "https://raw.githubusercontent.com/anandprtp/Antra/v${version}/desktop/build/appicon.png";
         hash = "sha256-myj+ZQvDNQL21QcAOAT4ODWz6seZnXeRWTHHsX7MMkE=";
       }
     } $out/share/icons/hicolor/128x128/apps/${pname}.png
