@@ -18,6 +18,7 @@
       changedetection
       gramps-web
       stcc
+      tangled
       backup
     ];
 
