@@ -15,7 +15,7 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "snikket-server";
-  version = "0-unstable-2026-12-11";
+  version = "stable.20260611.1-unstable-2026-12-11";
 
   src = fetchFromGitHub {
     owner = "snikket-im";

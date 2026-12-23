@@ -9,13 +9,13 @@
 
 python3Packages.buildPythonPackage (finalAttrs: {
   pname = "gramps-object-query-language";
-  version = "0.5.27";
+  version = "0.5.28";
   pyproject = true;
 
   src = python3Packages.fetchPypi {
     pname = "gramps_object_query_language";
     inherit (finalAttrs) version;
-    hash = "sha256-UaXMUU9iSNLV9BWRv4NDVl/sSJtrLJtfFsvpXS4bjms=";
+    hash = "sha256-Z5UL5FvgAb7+1FAyX6/U8/OtOq4JfCWbuPJfrtvI2dw=";
   };
 
   build-system = [ python3Packages.setuptools ];

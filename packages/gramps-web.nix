@@ -9,11 +9,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "gramps-web";
-  version = "26.12.0";
+  version = "26.12.1";
 
   src = fetchzip {
     url = "https://github.com/gramps-project/gramps-web/releases/download/v${finalAttrs.version}/grampsjs-v${finalAttrs.version}.tar.gz";
-    hash = "sha256-omYnMggVVSuJ6PzRb0YKzg+r9FaHWC2KXxgQ1JLMZwc=";
+    hash = "sha256-eZ2mnkkK4mjumLImHIh7etKNUSojhOqoHeTPAvnMpjM=";
   };
 
   installPhase = ''
