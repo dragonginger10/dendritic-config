@@ -7,13 +7,13 @@
 
 buildGoModule (finalAttrs: {
   pname = "stcc";
-  version = "1.2.6";
+  version = "1.3.1";
 
   src = fetchFromGitHub {
     owner = "dragonginger10";
     repo = "spacetraders-command-center";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-ZdzgCWpSkLhUwBLVIIe8BOM3DrGgmRqIC4UqQLv9FX0=";
+    hash = "sha256-XQB0XLikqmIrpsYbzZMfcOyrlDwt4BGGPfheAgO/LsM=";
   };
 
   vendorHash = "sha256-9BDbYR1cQsjAO9dd7iLoxkHsIsk8/ek7qzga4iamLq4=";
