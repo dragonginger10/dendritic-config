@@ -26,7 +26,9 @@ in
   #         on upstream's own NixOS module. Web and API go through Traefik; git over SSH
   #         uses the knot's built-in server on port 2223. Only the admin can make repos.
   #
-  # The web UI stays tangled.org: it reads from the knot, nothing of it is hosted here.
+  # The web UI stays tangled.org: it reads from the knot, nothing of it is hosted here. The
+  # knot's own front page is homepage/index.html ("The Dragon's Library", the wilder sibling of
+  # Forgejo's landing page), which shows the knot's public repos as books on a shelf.
   #
   # Each part is off until its secret exists beside this file (env files, made in README
   # step 15), and the knot also needs `adminDid` above:
@@ -62,6 +64,30 @@ in
                 mainProgram = "knot-server";
               };
             });
+
+        # The knot serves a single file, so the fonts (Latin only) go inside the page.
+        tangled-homepage =
+          pkgs.runCommand "tangled-homepage.html"
+            {
+              nativeBuildInputs = [
+                (pkgs.python3.withPackages (p: [
+                  p.fonttools
+                  p.brotli
+                ]))
+              ];
+            }
+            ''
+              font() {
+                pyftsubset "${pkgs.fraunces}/share/fonts/truetype/Fraunces$1.ttf" \
+                  --unicodes=U+20-7E,U+A0-FF,U+2013,U+2014,U+2018-201D,U+2026 \
+                  --flavor=woff2 --output-file=font.woff2
+                base64 -w0 font.woff2
+              }
+              substitute ${./homepage/index.html} $out \
+                --replace-fail @FONT_BLACK@ "$(font 144ptSoft-Black)" \
+                --replace-fail @FONT_SEMIBOLD@ "$(font 9pt-SemiBold)" \
+                --replace-fail @FONT_REGULAR@ "$(font 9pt-Regular)"
+            '';
 
         # `nix run .#tangled-secrets`, once, from the repo root in the devshell: random keys
         # into the two .age files. `agenix generate` can't make them, because it only sees
@@ -216,6 +242,7 @@ in
               social.foster_url = "";
               # Shown publicly by the knot.
               contact.email = "admin@${zone}";
+              homepage.path = "${pkgs.local.tangled-homepage}";
               # Traefik terminates TLS, so rate limits need the client address from it.
               tls.http3 = false;
               xrpc = {
@@ -232,10 +259,24 @@ in
 
           services.traefik.dynamicConfigOptions.http = {
             services.knot.loadBalancer.servers = [ { url = "http://127.0.0.1:${toString knotPort}"; } ];
-            routers.knot = {
-              entryPoints = [ "websecure" ];
-              service = "knot";
-              rule = "Host(`${knotDomain}`)";
+            routers = {
+              knot = {
+                entryPoints = [ "websecure" ];
+                service = "knot";
+                rule = "Host(`${knotDomain}`)";
+              };
+              knot-homepage = {
+                entryPoints = [ "websecure" ];
+                service = "knot";
+                rule = "Host(`${knotDomain}`) && Path(`/`)";
+                middlewares = [ "knot-homepage" ];
+              };
+            };
+            # Every file in the Nix store is dated 1970, so browsers would keep an old homepage
+            # for good: drop the date and have them ask each time.
+            middlewares.knot-homepage.headers.customResponseHeaders = {
+              Last-Modified = "";
+              Cache-Control = "no-cache";
             };
           };
         })

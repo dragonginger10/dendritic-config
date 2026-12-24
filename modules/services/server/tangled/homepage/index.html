@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dragon's Library</title>
+<meta name="description" content="A small hoard of git repositories, kept on a Tangled knot.">
+<meta name="theme-color" content="#0d1a14">
+<!--
+  The knot's homepage (homepage.path). The knot serves this one file at / and nothing else,
+  so everything is inline. tangled.nix replaces the @FONT_*@ markers with Fraunces.
+
+  The scene is drawn by the script at the bottom to fit the window. The coloured books are
+  the knot's public repos, read from its own API on every visit; the dull ones are decoration.
+-->
+<style>
+@font-face { font-family: Fraunces; font-weight: 900; src: url("data:font/woff2;base64,@FONT_BLACK@") format("woff2"); }
+@font-face { font-family: Fraunces; font-weight: 600; src: url("data:font/woff2;base64,@FONT_SEMIBOLD@") format("woff2"); }
+@font-face { font-family: Fraunces; font-weight: 400; src: url("data:font/woff2;base64,@FONT_REGULAR@") format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --wall: #0d1a14;
+  --ink: #f1e6cb;
+  --soft: #cfc5aa;
+  --gold: #e0b655;
+  --ginger: #e07a30;
+  --paper: #efe2bf;
+  --paper-ink: #2b2114;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font: 400 18px/1.55 Fraunces, Georgia, serif;
+  overflow-x: clip;
+}
+a { color: var(--gold); text-underline-offset: 3px; }
+a:hover { color: #f6d88e; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+main { position: relative; }
+#scene { display: block; width: 100%; }
+
+/* Lamplight: follows the pointer, and sits mid-screen otherwise. */
+#lamp {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--x, 55%) var(--y, 42%),
+    rgb(255 190 96 / .13) 0, rgb(255 170 80 / .04) 260px, rgb(5 12 9 / .5) min(820px, 95vmax));
+}
+
+header {
+  position: absolute;
+  z-index: 1;
+  top: clamp(28px, 9vh, 92px);
+  left: clamp(20px, 6vw, 96px);
+  width: min(640px, calc(100% - 40px));
+  pointer-events: none; /* its empty side lies over the dragon */
+}
+header > * { width: fit-content; pointer-events: auto; }
+h1 {
+  margin: 0;
+  font-weight: 900;
+  font-size: clamp(50px, 6.2vw, 104px);
+  line-height: .88;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+header p { margin: 26px 0 0; max-width: 22em; color: var(--soft); }
+#status { color: var(--ink); }
+#status:empty { display: none; }
+
+#speech {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: 8px 18px 10px;
+  border-radius: 22px 22px 4px 22px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.2;
+  transform: translate(-100%, -100%);
+  transition: opacity .2s;
+}
+#speech:empty { opacity: 0; }
+
+/* The scene's moving parts */
+.book { cursor: pointer; outline: none; }
+.book > g { transition: transform .25s cubic-bezier(.2, .9, .3, 1.2); }
+.book:hover > g, .book:focus-visible > g { transform: translateY(-16px); }
+.book:focus-visible .cloth { stroke: #fff3d0; stroke-width: 3; }
+#dragon { cursor: pointer; outline: none; }
+#dragon:focus-visible .skull { stroke: #fff3d0; stroke-width: 4; }
+#lid { transition: transform .18s; transform: scaleY(1); }
+.awake #lid { transform: scaleY(.12); }
+.flame { animation: flicker 1.7s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+.head { animation: breathe 6s ease-in-out infinite; }
+.puff { animation: puff 1.8s ease-out forwards; }
+.fire { animation: fire 1.3s ease-out forwards; }
+@keyframes flicker { 0% { transform: scale(1, 1) } 40% { transform: scale(.88, 1.1) } 100% { transform: scale(1.05, .92) } }
+@keyframes breathe { 50% { transform: translateY(5px) } }
+@keyframes puff { from { opacity: .7; transform: translate(0, 0) scale(.4) } to { opacity: 0; transform: translate(var(--dx), -110px) scale(2.2) } }
+@keyframes fire { 0% { opacity: 1; transform: translate(0, 0) scale(.3) } 60% { opacity: .95 } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2.4) } }
+@media (prefers-reduced-motion: reduce) {
+  .flame, .head { animation: none; }
+  .book > g, #lid, #speech { transition: none; }
+}
+
+footer {
+  position: absolute;
+  z-index: 1;
+  bottom: clamp(28px, 6vw, 72px);
+  left: clamp(20px, 6vw, 96px);
+  width: min(560px, calc(100% - 40px));
+}
+.card {
+  padding: 26px 28px 28px;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: 0 18px 40px rgb(0 0 0 / .5);
+}
+.card h2 { margin: 0 0 8px; font-weight: 900; font-size: 32px; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.card p { margin: 0 0 14px; }
+.card a { color: #8c3a10; font-weight: 600; }
+.card a:hover { color: #5e2407; }
+.card :focus-visible { outline-color: #8c3a10; }
+code {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 3px;
+  background: #2b2114;
+  color: #f4e7c6;
+  font: 14px/1.5 ui-monospace, "Cascadia Code", Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+.card .places { margin: 12px 0 0; }
+.places a { margin-right: 22px; display: inline-block; padding: 4px 0; }
+
+dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+}
+dialog::backdrop { background: rgb(4 10 7 / .66); }
+dialog[open] { animation: pull .32s cubic-bezier(.2, .9, .3, 1.1); }
+@keyframes pull { from { transform: translateY(60px) rotate(-3deg); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+dialog .card { border-top: 16px solid var(--cloth, #8f2f1c); }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; margin: 0 0 18px; }
+dt { color: #6a573a; }
+dd { margin: 0; font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 18px; }
+button {
+  min-height: 44px;
+  padding: 8px 18px 10px;
+  border: 2px solid #2b2114;
+  border-radius: 3px;
+  background: none;
+  color: #2b2114;
+  font: 600 17px/1.2 Fraunces, Georgia, serif;
+  cursor: pointer;
+}
+button:hover { background: #2b2114; color: var(--paper); }
+#close { margin-left: auto; border-color: transparent; }
+
+@media (max-width: 999px) {
+  header p { max-width: min(22em, 100% - 84px); }
+}
+@media (max-width: 760px) {
+  body { font-size: 17px; }
+  .card { padding: 22px 20px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>The Dragon's Library</h1>
+    <p>A small hoard of git repositories, looked after by someone who would rather be reading. Pull a book off the shelf, and mind the tail.</p>
+    <p id="status" role="status"></p>
+  </header>
+  <svg id="scene" role="group" aria-label="A bookcase with a ginger dragon wound round its pillar"></svg>
+  <p id="speech" role="status"></p>
+  <footer>
+    <div class="card">
+      <h2>Borrowing a book</h2>
+      <p>Anything on these shelves can be cloned. No card needed, no late fees.</p>
+      <code>git clone https://<span class="host">knot.dragonslibrary.xyz</span>/&lt;owner&gt;/&lt;repo&gt;</code>
+      <p style="margin:16px 0 0">The library is a <a href="https://tangled.org">Tangled</a> knot: the repositories live here, and issues and pull requests happen over there.</p>
+      <p class="places">
+        <a href="https://git.dragonslibrary.xyz">The Forgejo wing</a>
+        <a href="https://github.com/dragonginger10">GitHub</a>
+      </p>
+    </div>
+  </footer>
+</main>
+<div id="lamp"></div>
+
+<dialog id="book" aria-labelledby="b-name">
+  <div class="card">
+    <h2 id="b-name"></h2>
+    <p id="b-desc"></p>
+    <dl id="b-facts"></dl>
+    <code id="b-clone"></code>
+    <div class="row">
+      <button id="copy" type="button">Copy command</button>
+      <a id="b-link">Read it on Tangled</a>
+      <button id="close" type="button">Put it back</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const scene = $("scene");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const MAX_BOOKS = 60;
+let repos = [];
+
+// ---- Drawing helpers ------------------------------------------------------------------
+// Repo text only ever goes in through textContent; the strings below are all our own.
+
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  parent?.append(n);
+  return n;
+};
+const r1 = (n) => Math.round(n * 10) / 10;
+const pts = (a) => a.map(([x, y]) => `${r1(x)} ${r1(y)}`).join("L");
+// Small seeded generator, so the shelves look the same on every visit.
+const seeded = (s) => () => {
+  s = (s + 0x6d2b79f5) | 0;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.codePointAt(0)) | 0, 7) >>> 0;
+
+const CLOTH = ["#b23a22", "#2f7f86", "#d39a2c", "#7a3b69", "#4d8f45", "#c4562a", "#3f66a0", "#a8324a"];
+const DULL = ["#24443a", "#2c3a2c", "#3b3524", "#1d3a35", "#42301f", "#2a3140", "#3a2527"];
+const TITLES = ["On Hoarding", "Overdue", "Knights, Grilled", "Fire Safety", "Naps", "Here Be Flakes", "Scale Care", "Moat Repair", "Polite Roaring", "Small Treasures"];
+
+// ---- The dragon's body ----------------------------------------------------------------
+// A list of points from neck to tail: x, y, half-width r, and whether it is behind the pillar.
+
+const bezier = (a, b, c, d, n) => Array.from({ length: n }, (_, i) => {
+  const t = i / n, u = 1 - t;
+  return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]);
+});
+
+// Even spacing, so scales come out the same size everywhere.
+const resample = (path, step) => {
+  const out = [path[0]];
+  let need = step;
+  for (let i = 1; i < path.length; i++) {
+    let a = path[i - 1];
+    const b = path[i];
+    let d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    while (d >= need) {
+      const t = need / d;
+      a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, b[2]];
+      out.push(a);
+      d -= need;
+      need = step;
+    }
+    need -= d;
+  }
+  return out;
+};
+
+const drawBody = (path, parent, k) => {
+  const at = path.map(([x, y, , r], i) => {
+    const p = path[Math.max(0, i - 1)], q = path[Math.min(path.length - 1, i + 1)];
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    const tx = (q[0] - p[0]) / l, ty = (q[1] - p[1]) / l;
+    // v runs across the body: -1 is the back, 1 the belly.
+    return { r, tx, ty, on: (v, s = 0) => [x - ty * v * r + tx * s, y + tx * v * r + ty * s] };
+  });
+  const band = (from, to, fill, opacity = 1) => el("path", {
+    d: `M${pts(at.map((p) => p.on(from)))}L${pts(at.map((p) => p.on(to)).reverse())}Z`, fill, opacity,
+  }, parent);
+
+  let spikes = "", scales = "", glints = "", plates = "";
+  at.forEach((p, i) => {
+    if (i % 3 === 0 && p.r > 12 * k && i < at.length - 2)
+      spikes += `M${pts([p.on(-.9, -9 * k), p.on(-1.15 - 14 * k / p.r, 9 * k), p.on(-.9, 9 * k)])}Z`;
+    if (i % 2 === 0) plates += `M${pts([p.on(.62), p.on(1)])}`;
+    const n = Math.max(2, Math.round(p.r / (8 * k)));
+    for (let j = 0; j < n; j++) {
+      const w = 1.6 / n, v = -.98 + w * (j + (i % 2 ? .5 : 0));
+      if (v + w > .68) continue;
+      const a = p.on(v), b = p.on(v + w / 2, 11 * k), c = p.on(v + w);
+      const s = `M${pts([a])}Q${pts([p.on(v + w * .08, 9 * k)])} ${pts([b])}Q${pts([p.on(v + w * .92, 9 * k)])} ${pts([c])}`;
+      scales += s;
+      if ((i * 7 + j * 13) % 11 === 0) glints += `${s}Z`;
+    }
+  });
+  el("path", { d: spikes, fill: "#f0b04a", stroke: "#5b210d", "stroke-width": 1.5 }, parent);
+  band(-1, 1, "#cf6426");
+  band(-.8, -.25, "#ee9443", .75);
+  band(.3, 1, "#8f3514", .55);
+  el("path", { d: glints, fill: "#f7b65f" }, parent);
+  el("path", { d: scales, fill: "none", stroke: "#71290f", "stroke-width": 1.6 }, parent);
+  band(.62, 1, "#f0c983");
+  el("path", { d: plates, stroke: "#a55f28", "stroke-width": 1.8 }, parent);
+  for (const side of [-1, 1]) el("path", { d: `M${pts(at.map((p) => p.on(side)))}`, fill: "none", stroke: "#4a1a0a", "stroke-width": 2.5 }, parent);
+};
+
+// Head in profile, facing left. The neck joins at 0,0.
+const HEAD = `
+  <g stroke="#4a1a0a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-92-70C-60-128 10-150 92-134C40-124 0-98-34-52Z" fill="#a98a55"/>
+    <path d="M-18-34C20-84 62-96 104-88L74-62L108-46L72-32L92-6C56-14 20-8-12 8Z" fill="#a8421a"/>
+    <path d="M-10-24L92-84M-8-16L94-46M-8-8L80-10" fill="none"/>
+    <path d="M-130 52L-138 92L-112 64L-104 106L-84 66L-66 98L-54 58Z" fill="#f0b04a"/>
+    <path d="M-300 12C-304 36-286 50-250 54C-190 62-150 72-100 70C-50 70-10 60 22 44L10-10L-130 6Z" fill="#f0c983"/>
+    <path d="M-286 8L-280 26L-270 9ZM-226 12L-218 34L-208 13Z" fill="#fff6dd" stroke-width="2"/>
+    <path class="skull" d="M22-46C-6-68-40-80-84-84C-112-88-134-80-150-64C-186-54-214-50-240-50C-262-66-292-60-304-36C-318-14-318 6-300 12C-250 18-190 8-140 30C-110 44-84 42-66 26C-40 40-6 40 22 34Z" fill="#dc7430"/>
+    <path d="M-150-64C-186-54-214-50-240-50C-250-57-262-60-274-58C-250-34-190-34-130-44Z" fill="#f0a052" stroke="none"/>
+    <path d="M-66 26C-54 14-52-4-60-18" fill="none"/>
+    <path d="M-286-32C-280-42-268-42-264-34C-270-28-280-26-286-32Z" fill="#4a1a0a" stroke="none"/>
+    <path d="M-20-58q14 8 4 20M-2-44q14 8 4 20M-22-26q14 8 4 20M-2-8q14 8 4 20M-30 4q14 8 4 20" fill="none" stroke="#71290f" stroke-width="2"/>
+    <path d="M-74-74C-46-146 32-184 126-170C62-150 24-116 0-58C-24-72-50-78-74-74Z" fill="#e6cd94"/>
+    <path d="M-34-112L-14-92M-4-134L10-108M34-150L40-130" fill="none" stroke="#a98a55"/>
+    <path d="M-176-54C-150-92-112-96-78-72C-106-78-140-70-176-54Z" fill="#a8421a"/>
+  </g>
+  <g id="eye">
+    <ellipse cx="-122" cy="-42" rx="25" ry="20" fill="#ffd85e" stroke="#4a1a0a" stroke-width="3"/>
+    <ellipse id="pupil" cx="-122" cy="-40" rx="5" ry="15" fill="#1b0f08"/>
+    <clipPath id="eyeclip"><ellipse cx="-122" cy="-42" rx="25" ry="20"/></clipPath>
+    <g clip-path="url(#eyeclip)"><rect id="lid" x="-150" y="-64" width="56" height="21" fill="#a8421a" style="transform-origin:-122px -64px"/></g>
+  </g>
+  <g fill="rgb(255 246 220 / .2)" stroke="#f3cf6b" stroke-width="4.5" stroke-linecap="round">
+    <path d="M-158-30H-88C-88 0-104 12-123 12C-142 12-158 0-158-30Z"/>
+    <path d="M-218-34H-178C-178-12-186-2-198-2C-210-2-218-14-218-34Z"/>
+    <path d="M-178-32Q-168-42-158-30M-88-28L-34-34" fill="none"/>
+    <path d="M-34-34C-20 40-30 100 14 120" fill="none" stroke-width="2.5" stroke-dasharray="1 7"/>
+  </g>`;
+
+// ---- The whole scene ------------------------------------------------------------------
+
+const draw = () => {
+  const W = document.documentElement.clientWidth;
+  const small = W < 1000;                                     // dragon below the title, not beside it
+  const k = small ? Math.min(.9, Math.max(.6, W / 900)) : Math.min(1.15, .72 + W / 3600);     // size of the dragon
+  const text = document.querySelector("header");
+  const textEnd = text.offsetTop + text.offsetHeight;
+  const footH = document.querySelector("footer").offsetHeight;
+  const rand = seeded(1729);
+
+  const rowH = small ? 196 : 236;
+  const px = small ? W - 97 * k : W * .8;                        // pillar centre
+  const pw = small ? 40 * k : 46;                                 // pillar half-width
+  const heroH = small ? textEnd + 550 * k : Math.max(620, textEnd + 70);
+  const edge = small ? 14 : 34;
+
+  // Bays the books can stand in: left of the pillar, and right of it when there's room.
+  const reach = pw + 80 * k;
+  const bays = [[edge + 8, px - reach - 6]];
+  if (W - edge - 8 - (px + reach) > 40) bays.push([px + reach + 6, W - edge - 8]);
+
+  // Real books, sized by how much code is in them.
+  const books = repos.map((r) => ({
+    r,
+    w: Math.round(Math.min(small ? 58 : 76, 38 + Math.log10(1 + r.size / 1000) * (small ? 7 : 11))),
+    h: Math.round(rowH * ((small ? .79 : .73) + (hash(r.name) % 100) / 900)),
+    fill: CLOTH[hash(r.did) % CLOTH.length],
+  }));
+  const spare = (bays[0][1] - bays[0][0]) * .5;
+  const need = books.reduce((s, b) => s + b.w + 4, 0);
+  const rows = Math.max(3, Math.ceil(need / spare));
+  const caseEnd = heroH + rows * rowH;
+  const H = caseEnd + footH + (small ? 190 : 200);
+
+  scene.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  scene.style.height = `${H}px`;
+  scene.innerHTML = `<defs>
+    <linearGradient id="g-wall" x2="0" y2="1"><stop stop-color="#17352a"/><stop offset="1" stop-color="#10241c"/></linearGradient>
+    <linearGradient id="g-sky" x2="0" y2="1"><stop stop-color="#123b4c"/><stop offset="1" stop-color="#5fa39a"/></linearGradient>
+    <linearGradient id="g-post"><stop stop-color="#1d4636"/><stop offset=".3" stop-color="#3d7a5e"/><stop offset="1" stop-color="#143226"/></linearGradient>
+    <linearGradient id="g-cloth"><stop stop-color="#000" stop-opacity=".32"/><stop offset=".25" stop-color="#fff" stop-opacity=".14"/><stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient>
+    <radialGradient id="g-glow"><stop stop-color="#ffc561" stop-opacity=".5"/><stop offset="1" stop-color="#ffc561" stop-opacity="0"/></radialGradient>
+  </defs>`;
+  const g = (attrs, parent = scene) => el("g", attrs, parent);
+  const rect = (x, y, w, h, fill, parent, more) => el("rect", { x: r1(x), y: r1(y), width: r1(w), height: r1(h), fill, ...more }, parent);
+
+  const back = g({ "aria-hidden": "true" });
+  rect(0, 0, W, H, "url(#g-wall)", back);
+
+  // Window behind the dragon's head, with the moon in it
+  const hx = px - (small ? 72 : 165) * k, hy = small ? textEnd + 275 * k : heroH * .47;
+  const winW = small ? Math.min(W * .74, 480 * k) : 390 * k, winX = hx - (small ? 150 : 95) * k - winW / 2, winTop = small ? textEnd + 26 : 46;
+  const winEnd = heroH - (small ? 56 : 76), arch = winW / 2;
+  const win = `M${winX} ${winEnd}V${winTop + arch}A${arch} ${arch} 0 0 1 ${winX + winW} ${winTop + arch}V${winEnd}Z`;
+  el("path", { d: win, fill: "url(#g-sky)", stroke: "#0a1812", "stroke-width": 26 }, back);
+  el("path", { d: win, fill: "none", stroke: "#3d7a5e", "stroke-width": 10 }, back);
+  el("circle", { cx: winX + winW * (small ? .3 : .24), cy: winTop + arch * .72, r: winW * .115, fill: "#f7ecc9" }, back);
+  for (let i = 0; i < 26; i++) {
+    const a = rand() * Math.PI, d = Math.sqrt(rand()) * arch * .88;
+    el("circle", { cx: r1(winX + arch + Math.cos(a) * d), cy: r1(winTop + arch - Math.sin(a) * d), r: r1(1 + rand() * 1.4), fill: "#f7ecc9", opacity: .8 }, back);
+  }
+  el("path", {
+    d: `M${winX + arch} ${winTop}V${winEnd}M${winX} ${winTop + arch}H${winX + winW}M${winX} ${(winTop + arch + winEnd) / 2}H${winX + winW}`,
+    stroke: "#0a1812", "stroke-width": 7, fill: "none",
+  }, back);
+
+  // Bookcase: dark recess, boards, sides
+  rect(edge, heroH, W - edge * 2, caseEnd - heroH, "#0a1510", back);
+  const board = (y, h = 16) => {
+    rect(edge - 6, y, W - edge * 2 + 12, h, "#2f6249", back);
+    rect(edge - 6, y, W - edge * 2 + 12, 4, "#5b9a78", back);
+    rect(edge, y + h, W - edge * 2, 12, "#000", back, { opacity: .35 });
+  };
+  board(heroH - 16, 22);
+
+  // Books
+  const shelf = g({});
+  const dull = (x, base, w, h, title) => {
+    const b = g({ "aria-hidden": "true", transform: `translate(${r1(x)} ${base - h})` }, shelf);
+    rect(0, 0, w, h, DULL[Math.floor(rand() * DULL.length)], b);
+    rect(0, 0, w, h, "url(#g-cloth)", b);
+    rect(0, 14, w, 3, "#8f7a45", b, { opacity: .6 });
+    rect(0, h - 20, w, 3, "#8f7a45", b, { opacity: .6 });
+    if (title) el("text", {
+      transform: `translate(${w / 2 + 4.5} ${h - 30}) rotate(-90)`, fill: "#a8986c", "font-size": 13,
+    }, b).textContent = title;
+  };
+  const candle = (x, base) => {
+    const c = g({ "aria-hidden": "true", transform: `translate(${x} ${base})` }, shelf);
+    el("circle", { cy: -78, r: 120, fill: "url(#g-glow)" }, c);
+    el("path", { d: "M-18 0H18L12-8H-12Z", fill: "#c99a3c" }, c);
+    rect(-8, -56, 16, 50, "#efe2bf", c);
+    el("path", { class: "flame", d: "M0-88C12-72 9-60 0-58C-9-60-12-72 0-88Z", fill: "#ffc24d" }, c);
+  };
+  const egg = (x, base, fill) => {
+    const e = g({ "aria-hidden": "true", transform: `translate(${x} ${base})` }, shelf);
+    el("path", { d: "M0-62C22-62 28-26 24-14C18 2-18 2-24-14C-28-26-22-62 0-62Z", fill }, e);
+    el("path", { d: "M-14-40q7 8 14 0q7 8 14 0M-21-24q7 8 14 0q7 8 14 0q7 8 14 0", fill: "none", stroke: "#0a1510", "stroke-width": 2, opacity: .5 }, e);
+    el("path", { d: "M-8-52q-8 10-9 22", fill: "none", stroke: "#fff", "stroke-width": 4, "stroke-linecap": "round", opacity: .4 }, e);
+  };
+  const real = (x, base, b) => {
+    const a = g({ class: "book", tabindex: 0, role: "button", transform: `translate(${r1(x)} ${base - b.h})` }, shelf);
+    a.setAttribute("aria-label", `${b.r.name}${b.r.description ? `: ${b.r.description}` : ""}`);
+    const s = g({}, a);
+    rect(0, 0, b.w, b.h, b.fill, s, { class: "cloth", rx: 2 });
+    rect(0, 0, b.w, b.h, "url(#g-cloth)", s, { rx: 2 });
+    for (const y of [12, 18, b.h - 22, b.h - 16]) rect(0, y, b.w, 2.5, "#f3cf6b", s);
+    el("path", { d: `M${b.w / 2 - 6} ${b.h}v13l6-6l6 6v-13Z`, fill: "#f3cf6b" }, s);
+    const t = el("text", {
+      transform: `translate(${b.w / 2} ${b.h / 2}) rotate(-90)`, "text-anchor": "middle", "dominant-baseline": "central",
+      fill: "#fff6dd", "font-weight": 600, "font-size": Math.min(24, b.w * .46),
+    }, s);
+    t.textContent = b.r.name;
+    // Long names shrink first, then lose their end; the card has the full one.
+    const room = b.h - 50;
+    let len = t.getComputedTextLength();
+    if (len > room) {
+      const size = Math.max(12.5, t.getAttribute("font-size") * room / len);
+      t.setAttribute("font-size", size);
+      for (let n = b.r.name.length; n > 4 && t.getComputedTextLength() > room; n--) t.textContent = `${b.r.name.slice(0, n - 1)}…`;
+    }
+    a.addEventListener("click", () => open(b));
+    a.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(b); }
+    });
+  };
+
+  const queue = [...books], titles = [...TITLES];
+  for (let row = 0; row < rows; row++) {
+    const base = heroH + (row + 1) * rowH - 16;
+    // Share what's left evenly over the rows that are left.
+    let share = Math.ceil(queue.length / (rows - row));
+    bays.forEach(([from, to], bay) => {
+      let x = from, sinceReal = 2;
+      const oddity = from + (to - from) * (.25 + rand() * .5);
+      let placed = false;
+      while (x < to - 14) {
+        const next = bay === 0 && share > 0 ? queue[0] : null;
+        const left = to - x;
+        const pending = bay === 0 ? queue.slice(0, share).reduce((s, b) => s + b.w + 4, 0) : 0;
+        if (next && next.w <= left && (sinceReal >= 2 || pending > left - 60)) {
+          real(x, base, next);
+          x += next.w + 3;
+          queue.shift();
+          share--;
+          sinceReal = 0;
+        } else if (!placed && x > oddity && left - pending > 90) {
+          (row + bay) % 2 ? egg(x + 34, base, row % 3 ? "#c4562a" : "#3f8a86") : candle(x + 34, base);
+          x += 70;
+          placed = true;
+        } else {
+          const w = 16 + rand() * 24;
+          if (w > left) break;
+          const named = w > 24 && rand() < .5 && titles.length;
+          dull(x, base, w, rowH * (.5 + rand() * .27), named ? titles.shift() : "");
+          x += w + 1.5;
+          sinceReal++;
+        }
+      }
+    });
+    board(base);
+  }
+  // Books drawn after the boards, so the shelf edge sits under them
+  for (const x of [edge - 14, W - edge]) rect(x, heroH - 16, 14, caseEnd - heroH + 16, "#2f6249", back);
+
+  // Floor and hoard
+  const floor = g({ "aria-hidden": "true" });
+  rect(0, caseEnd, W, H - caseEnd, "#0b1611", floor);
+  rect(0, caseEnd, W, 26, "#000", floor, { opacity: .4 });
+  const heapTop = (x) => H - (small ? 40 : 46) - Math.max(0, 1 - ((x - px) / (small ? 190 : 480)) ** 2) * (small ? 96 : 210);
+  const coins = [];
+  const peak = heapTop(px);
+  for (let i = (W * (H - peak)) / (small ? 130 : 190); i > 0; i--) {
+    const x = rand() * (W + 40) - 20, y = peak + rand() * (H - peak);
+    if (y > heapTop(x)) coins.push([x, y]);
+  }
+  coins.sort((a, b) => a[1] - b[1]);
+  el("path", { d: `M0 ${H}L${pts(Array.from({ length: 41 }, (_, i) => [W * i / 40, heapTop(W * i / 40) + 8]))}L${W} ${H}Z`, fill: "#6d4a17" }, floor);
+
+  // The dragon: far side of each coil, then the pillar, then the near side
+  const A = pw + 38 * k, pitch = rowH * 1.02;
+  const y0 = heroH - pitch * .36;
+  const turns = Math.max(2, Math.floor((caseEnd - y0) / pitch));
+  // It drops fastest at the sides, which keeps the turns wide enough for the body.
+  const coil = (phi) => [px - A * Math.cos(phi), y0 + pitch * (phi + .4 * Math.sin(2 * phi)) / (2 * Math.PI)];
+  const join = coil(Math.PI / 2);
+  const wing = g({ "aria-hidden": "true" });
+  const far = g({ "aria-hidden": "true" });
+  const post = g({ "aria-hidden": "true" });
+  const near = g({ "aria-hidden": "true" });
+
+  const neck = bezier([hx - 14 * k, hy], [hx + 150 * k, hy - 40 * k], [px - 190 * k, join[1] - 18], join, 60).map((p) => [...p, 0]);
+  const loops = [];
+  for (let phi = Math.PI / 2; phi < turns * 2 * Math.PI; phi += .04) loops.push([...coil(phi), phi % (2 * Math.PI) > Math.PI ? 1 : 0]);
+  const out = coil(turns * 2 * Math.PI), tailX = small ? W * .3 : W * .56, tailY = H - footH - (small ? 60 : 24);
+  const tail = small
+    ? bezier(out, [out[0], out[1] + 90], [W * .62, tailY + 26], [tailX, tailY - 14], 50)
+    : bezier(out, [out[0], H - 190], [px - 190, H - 96], [tailX, H - 168], 60);
+  const spine = resample([...neck, ...loops, ...tail.map((p) => [...p, 0])], 11 * k);
+  spine.forEach((p, i) => {
+    const t = i / (spine.length - 1);
+    p[3] = k * (t < .22 ? 42 + 5 * Math.sin(t / .22 * Math.PI / 2) : 47 - 41 * ((t - .22) / .78) ** 1.15);
+  });
+  // Split wherever it passes behind the pillar, with a little overlap to hide the joins
+  for (let i = 0; i < spine.length;) {
+    let j = i;
+    while (j < spine.length && spine[j][2] === spine[i][2]) j++;
+    drawBody(spine.slice(Math.max(0, i - 1), j + 2), spine[i][2] ? far : near, k);
+    i = j;
+  }
+  const tip = spine.at(-1), pre = spine.at(-6);
+  el("path", {
+    d: "M-6-6C10-10 14-30 34-34C30-14 46-4 66 0C46 4 30 14 34 34C14 30 10 10-6 6Z", fill: "#a8421a", stroke: "#4a1a0a", "stroke-width": 3,
+    transform: `translate(${r1(tip[0])} ${r1(tip[1])}) rotate(${r1(Math.atan2(tip[1] - pre[1], tip[0] - pre[0]) * 180 / Math.PI)}) scale(${k})`,
+  }, near);
+
+  // Wing, rising behind the pillar
+  const wk = k * 1.12;
+  const w = g({ display: small ? "none" : "inline", transform: `translate(${px + 20} ${heroH - 30 * k}) scale(${wk})`, "stroke-linejoin": "round", stroke: "#3c150a" }, wing);
+  el("path", { d: "M-20 20C-40-120-10-260 70-380C150-400 260-390 380-330C330-300 310-260 316-214C262-214 226-180 214-128C170-130 132-100 118-50C80-50 40-20 20 30Z", fill: "#8a3417", "stroke-width": 3 }, w);
+  el("path", { d: "M70-380C140-330 220-260 316-214M70-380C110-290 160-200 214-128M70-380C76-260 90-150 118-50", fill: "none", "stroke-width": 9, stroke: "#b04c20" }, w);
+  el("path", { d: "M-10 20C-30-120 0-260 70-380C160-396 260-390 380-330", fill: "none", "stroke-width": 20, stroke: "#cf6426", "stroke-linecap": "round" }, w);
+  el("path", { d: "M58-372L44-424L88-388Z", fill: "#e6cd94", "stroke-width": 3 }, w);
+
+  // Pillar
+  rect(px - pw, 0, pw * 2, caseEnd + 30, "url(#g-post)", post);
+  for (const f of [-.55, -.18, .18, .55]) rect(px + pw * f - 2, 0, 4, caseEnd, "#0f2a1f", post, { opacity: .6 });
+  for (const y of [heroH - 22, caseEnd - 10]) {
+    rect(px - pw - 12, y, pw * 2 + 24, 34, "#2f6249", post);
+    rect(px - pw - 12, y, pw * 2 + 24, 5, "#e0b655", post);
+  }
+
+  // Coins go in front of the pillar's foot, and the tail lies on them
+  const heap = g({ "aria-hidden": "true" });
+  scene.insertBefore(heap, near);
+  for (const [x, y] of coins) {
+    const cr = (small ? 8 : 11) + rand() * 4;
+    el("ellipse", { cx: r1(x), cy: r1(y), rx: r1(cr), ry: r1(cr * (.35 + rand() * .3)), fill: ["#e0b655", "#c9973a", "#f3cf6b", "#a87626"][Math.floor(rand() * 4)], stroke: "#5c3f12", "stroke-width": 1.5 }, heap);
+  }
+
+  // Head
+  const d = g({ id: "dragon", tabindex: 0, role: "button", "aria-label": "Poke the dragon", transform: `translate(${r1(hx)} ${r1(hy)}) scale(${r1(k * 100) / 100})` });
+  const head = g({ class: "head" }, d);
+  head.innerHTML = HEAD;
+  g({ id: "breath" }, d);
+  d.addEventListener("click", poke);
+  d.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); poke(); }
+  });
+  $("speech").style.left = `${hx - (small ? 90 : 190) * k}px`;
+  $("speech").style.top = `${hy - 100 * k}px`;
+};
+
+// ---- Poking the dragon ----------------------------------------------------------------
+
+let pokes = 0, quiet;
+const LINES = ["Shh.", "This is a library.", "I'm on the last chapter.", "I did warn you."];
+const poke = () => {
+  const line = pokes++ % LINES.length, angry = line === LINES.length - 1;
+  $("speech").textContent = LINES[line];
+  $("dragon").classList.add("awake");
+  clearTimeout(quiet);
+  quiet = setTimeout(() => {
+    $("speech").textContent = "";
+    $("dragon").classList.remove("awake");
+  }, 2600);
+  if (calm.matches) return;
+  const breath = $("breath");
+  for (let i = 0; i < (angry ? 46 : 5); i++) {
+    const c = el("circle", {
+      cx: angry ? -306 : -278, cy: angry ? 10 : -44, r: angry ? 12 + Math.random() * 16 : 10,
+      fill: angry ? ["#ffdf70", "#ff9d2e", "#f0561d"][i % 3] : "#cfd8cc", class: angry ? "fire" : "puff",
+    }, breath);
+    c.style.transformBox = "fill-box";
+    c.style.transformOrigin = "center";
+    c.style.animationDelay = `${i * (angry ? 14 : 90)}ms`;
+    c.style.animationFillMode = "both";
+    c.style.setProperty("--dx", `${angry ? -160 - Math.random() * 320 : -30 + Math.random() * 50}px`);
+    c.style.setProperty("--dy", `${-60 + Math.random() * 190}px`);
+    c.addEventListener("animationend", () => c.remove());
+  }
+};
+
+// ---- Lamp and eye follow the pointer --------------------------------------------------
+
+let queued = false;
+addEventListener("pointermove", (e) => {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(() => {
+    queued = false;
+    if (e.pointerType === "mouse") {
+      $("lamp").style.setProperty("--x", `${e.clientX}px`);
+      $("lamp").style.setProperty("--y", `${e.clientY}px`);
+    }
+    const box = $("eye")?.getBoundingClientRect();
+    if (!box) return;
+    const dx = e.clientX - box.x - box.width / 2, dy = e.clientY - box.y - box.height / 2, l = Math.hypot(dx, dy) || 1;
+    const far = Math.min(1, l / 120);
+    $("pupil").setAttribute("transform", `translate(${r1(dx / l * 13 * far)} ${r1(dy / l * 5 * far)})`);
+  });
+});
+
+// ---- A book off the shelf -------------------------------------------------------------
+
+const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+const open = ({ r, fill }) => {
+  const card = $("book");
+  card.style.setProperty("--cloth", fill);
+  $("b-name").textContent = r.name;
+  $("b-desc").textContent = r.description || "Nobody has written the blurb for this one yet.";
+  const facts = [
+    ["Written in", r.languages.slice(0, 3).join(", ")],
+    ["About", r.topics.join(", ")],
+    ["Last changed", r.changed && day(r.changed)],
+  ].filter(([, v]) => v);
+  $("b-facts").replaceChildren(...facts.flatMap(([a, b]) => {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = a;
+    dd.textContent = b;
+    return [dt, dd];
+  }));
+  $("b-clone").textContent = `git clone https://${location.host}/${r.owner}/${r.name}`;
+  $("b-link").href = `https://tangled.org/${encodeURI(r.owner)}/${encodeURIComponent(r.name)}`;
+  $("copy").textContent = "Copy command";
+  card.showModal();
+};
+$("close").addEventListener("click", () => $("book").close());
+$("book").addEventListener("click", (e) => { if (e.target === $("book")) $("book").close(); });
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("b-clone").textContent);
+    $("copy").textContent = "Copied";
+  } catch {
+    getSelection().selectAllChildren($("b-clone"));
+    $("copy").textContent = "Selected, press Ctrl+C";
+  }
+});
+
+// ---- The catalogue: the knot's own public API -----------------------------------------
+
+const xrpc = async (method, params) => {
+  const res = await fetch(`/xrpc/${method}?${new URLSearchParams(params)}`);
+  if (!res.ok) throw new Error(`${method}: ${res.status}`);
+  return res.json();
+};
+// A repo's revision is an atproto TID, which starts with the time it was made.
+const tidTime = (tid) => {
+  let n = 0n;
+  for (const c of tid) n = n * 32n + BigInt("234567abcdefghijklmnopqrstuvwxyz".indexOf(c));
+  return Number((n >> 10n) / 1000n);
+};
+const lookUp = async ({ did, rev }) => {
+  // Every repo has a manifest. The knot's own record store is listed too, and has none.
+  const manifest = await xrpc("com.atproto.repo.getRecord", { repo: did, collection: "org.tangled.repo.manifest", rkey: "self" });
+  const { declaration, description = "", topics = [] } = manifest.value;
+  const langs = await xrpc("org.tangled.git.listLanguages", { repo: did }).catch(() => ({ languages: [] })); // empty repo
+  return {
+    did, description, topics,
+    name: declaration.name,
+    owner: declaration.owner,
+    size: langs.totalSize || 0,
+    languages: [...langs.languages].sort((a, b) => b.size - a.size).map((l) => l.name),
+    changed: /^[2-7a-z]{13}$/.test(rev) ? tidTime(rev) : 0,
+  };
+};
+const catalogue = async () => {
+  const { repos: listed, cursor } = await xrpc("com.atproto.sync.listRepos", { limit: MAX_BOOKS + 1 });
+  const found = await Promise.allSettled(listed.map(lookUp));
+  repos = found.filter((f) => f.status === "fulfilled").map((f) => f.value).sort((a, b) => b.changed - a.changed);
+  if (repos.length) $("status").textContent = cursor ? "There are more books than shelves. The rest are on Tangled." : "";
+  else if (listed.length > 1) throw new Error("no manifest could be read");
+  else $("status").textContent = "The shelves are waiting for their first book.";
+};
+
+for (const h of document.querySelectorAll(".host")) h.textContent = location.host;
+let width = 0;
+const redraw = () => {
+  if (width === document.documentElement.clientWidth) return; // phones resize when the address bar hides
+  width = document.documentElement.clientWidth;
+  draw();
+};
+document.fonts.ready.then(() => {
+  redraw();
+  addEventListener("resize", redraw);
+  return catalogue()
+    .catch(() => { $("status").textContent = "The catalogue isn't answering. Try again in a minute."; })
+    .then(draw);
+});
+}
+</script>
+</body>
+</html>
