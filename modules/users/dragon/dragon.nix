@@ -31,8 +31,11 @@ in
           shell
           developer
           forgejo
+          scripts
           tangled
         ];
+        # File names from features/scripts/bin to keep out of ~/.local/bin.
+        preferences.scripts.disabled = [ ];
         home.stateVersion = "25.11";
       };
     }

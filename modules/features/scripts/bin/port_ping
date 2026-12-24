@@ -1,0 +1,9 @@
+#!/usr/bin/env nu
+
+def main [ip: string, port: int] {
+    if (do { ^nc -z -w 5 $ip $port } | complete).exit_code == 0 {
+        print "open"
+    } else {
+        print "closed"
+    }
+}
