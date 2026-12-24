@@ -7,14 +7,14 @@
 
 python3Packages.buildPythonApplication (finalAttrs: {
   pname = "metapub";
-  version = "0.5.0";
+  version = "0.5.1";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "dragonginger10";
     repo = "metapub";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-FH3y4Wl6TJutEiYfp6eEU06ZYLHCj7MAifOSPnjstiw=";
+    hash = "sha256-7nIFluleWjCszDfe8EQNbvLxn4mdEF57XrfOQ9eHisk=";
   };
 
   build-system = [
