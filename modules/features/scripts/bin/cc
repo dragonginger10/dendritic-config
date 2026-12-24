@@ -1,0 +1,39 @@
+#!/usr/bin/env nix-shell
+#! nix-shell -i nu -p nushell android-tools avahi
+
+# Chromecast remote: cc power | home | pause
+
+def main [key: string] {
+    let ip = "192.168.1.108"
+    let codes = {power: 26, home: 3, pause: 85}
+
+    if $key not-in $codes {
+        error make {msg: $"use one of: ($codes | columns | str join ', ')"}
+    }
+
+    # Discover Chromecast's current ADB port via mDNS
+    let services = (
+        ^avahi-browse -prt _adb-tls-connect._tcp
+        | lines
+        | parse --regex '^=;[^;]*;IPv4;[^;]*;[^;]*;[^;]*;[^;]*;(?<ip>[^;]+);(?<port>\d+);'
+        | where ip == $ip
+    )
+
+    if ($services | is-empty) {
+        error make {msg: "Chromecast ADB service not found."}
+    }
+
+    let service = $services | first
+    let device = $"($service.ip):($service.port)"
+
+    # Connect to Chromecast
+    let connection = (^adb connect $device | str trim)
+
+    if not ($connection | str contains "connected") {
+        error make {msg: $"ADB connection failed: ($connection)"}
+    }
+
+    # Send key event
+    ^adb -s $device shell input keyevent ($codes | get $key)
+}
+
