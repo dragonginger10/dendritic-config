@@ -1,0 +1,20 @@
+#!/usr/bin/env nix-shell
+#! nix-shell -i nu -p nushell whisper-cpp ffmpeg curl
+
+# Transcribe an audio file to <same name>.txt with whisper.cpp (offline).
+def main [input: path, --model: string = "base.en"] {
+    let cache = ($env.HOME | path join ".cache" "whisper")
+    mkdir $cache
+    let model_file = ($cache | path join $"ggml-($model).bin")
+    if not ($model_file | path exists) {
+        print $"Downloading ($model) model, one time only..."
+        ^curl -L -o $model_file $"https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-($model).bin"
+    }
+    let p = ($input | path parse)
+    let base = ($p.parent | path join $p.stem)
+    let wav = (mktemp -t --suffix .wav)
+    ^ffmpeg -y -loglevel error -i $input -ar 16000 -ac 1 -c:a pcm_s16le $wav
+    ^whisper-cli -m $model_file -f $wav -otxt -of $base -np
+    rm $wav
+    print $"Done: ($base).txt"
+} 

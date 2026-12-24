@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# tv — power control for the Basement TCL 65S421 Roku TV over the local network (Roku ECP, port 8060).
+#
+#   tv on       turn the TV on
+#   tv off      turn the TV off (standby)
+#   tv toggle   press the power button
+#   tv status   print "on" or "off"
+#
+# Set TV_HOST to point at a different TV (default below).
+
+set -euo pipefail
+
+HOST="${TV_HOST:-192.168.1.128}"
+BASE="http://$HOST:8060"
+
+key() {
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' -m 3 -X POST -d '' "$BASE/keypress/$1") || true
+  case "$code" in
+    200) ;;
+    403) echo "tv: TV refused the command. On the TV set Settings > System > Advanced system settings >" >&2
+         echo "    Control by mobile apps > Network access to 'Default'." >&2; exit 1 ;;
+    000) echo "tv: no response from $HOST (is it on the network?)" >&2; exit 1 ;;
+    *)   echo "tv: TV answered HTTP $code" >&2; exit 1 ;;
+  esac
+}
+
+state() {
+  local mode
+  mode=$(curl -sf -m 3 "$BASE/query/device-info" \
+    | sed -n 's:.*<power-mode>\(.*\)</power-mode>.*:\1:p') \
+    || { echo "unreachable"; return 1; }
+  if [[ "$mode" == "PowerOn" ]]; then echo on; else echo off; fi
+}
+
+case "${1:-}" in
+  on)     key PowerOn ;;
+  off)    key PowerOff ;;
+  toggle) key Power ;;
+  status) state ;;
+  *)      echo "usage: tv {on|off|toggle|status}" >&2; exit 2 ;;
+esac

@@ -30,6 +30,7 @@ dendritic-config/
 │   ├── features/      # one dir per feature, each holding its NixOS + Home-Manager parts
 │   │   ├── shell/  editors/  desktop/  niri/  gaming/  dev/  ai/
 │   │   ├── media/  chat/  gramps/  asryx/  tailscale/  proton/
+│   │   ├── scripts/   # personal scripts, live-linked into ~/.local/bin
 │   │   └── work/  printing/  virt/
 │   ├── services/      # syncthing, wbtv; server/ holds homelab services (traefik, immich, forgejo, …)
 │   ├── hosts/         # phos, wonderland, wsl, hoseki, mini — hardware + feature list
