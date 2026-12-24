@@ -3,7 +3,7 @@ let
   # The knot's admin and owner: the DID of your account on the PDS below. A DID is public,
   # so it belongs here, not in agenix. The knot stays off while this is null, because the
   # account can only be made once the PDS runs (hosts/hoseki/README.md step 15).
-  adminDid = null; # "did:plc:..."
+  adminDid = "did:plc:oup3a3rxfskseykb3kmudo27"; # "did:plc:..."
 
   zone = "dragonslibrary.xyz";
   knotDomain = "knot.${zone}";
