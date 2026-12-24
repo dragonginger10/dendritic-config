@@ -243,12 +243,17 @@ in
     };
 
   # Client side: tangled.org shows clone URLs without a port (git@knot.dragonslibrary.xyz:...),
-  # so point ssh at the knot's own port.
+  # so point ssh at the knot's own port. Tangled wants a post-quantum key. ssh would try it
+  # last, after the other keys, so offer only that one. Once per machine, make it and add
+  # the .pub on tangled.org:
+  #   ssh-keygen -t mldsa44-ed25519   # keep the default file name
   flake.modules.homeManager.tangled.programs.ssh = {
     enable = true;
     settings.${knotDomain} = {
       Port = knotSshPort;
       User = "git";
+      IdentityFile = "~/.ssh/id_mldsa44_ed25519";
+      IdentitiesOnly = true;
     };
   };
 }
