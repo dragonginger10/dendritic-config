@@ -18,7 +18,10 @@
         forgejo
         postgresqlBackup
         changedetection-io
+        bluesky-pds
         ;
+      # Declared by the tangled module, so missing on hosts without it.
+      knot = config.services.tangled.knot-rs or { enable = false; };
     in
     {
       secrets = {
@@ -66,6 +69,14 @@
           ]
           # SpaceTraders Command Center: its nightly database copy (02:50), without the key file.
           ++ lib.optional (config.preferences.stcc.enable or false) "/var/backup/stcc"
+          # Tangled's PDS: its nightly database and key copies (02:55), and uploaded blobs.
+          ++ lib.optionals bluesky-pds.enable [
+            "/var/backup/pds"
+            bluesky-pds.settings.PDS_BLOBSTORE_DISK_LOCATION
+          ]
+          # Tangled's knot: git repos, LFS and the sealed signing keys. Restoring the keys
+          # also needs the master key in services/server/tangled/knot.age.
+          ++ lib.optional knot.enable knot.stateDir
           # Nightly pg_dumps (01:15) of the databases listed in services.postgresqlBackup,
           # e.g. Miniflux's. Restore with `zcat <db>.sql.gz | sudo -u postgres psql`.
           ++ lib.optional postgresqlBackup.enable postgresqlBackup.location;

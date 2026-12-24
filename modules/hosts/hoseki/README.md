@@ -1,7 +1,7 @@
 # hoseki
 
 Linode VPS (us-central) running Traefik, Immich, Snikket, Forgejo, Authelia, Miniflux,
-changedetection.io, Gramps Web, SpaceTraders Command Center, restic backups and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
+changedetection.io, Gramps Web, SpaceTraders Command Center, Tangled (knot and PDS), restic backups and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
 
 | File | What it is |
 |------|-----------|
@@ -177,6 +177,46 @@ All commands run from the repo root.
     (and an agent token to adopt an existing agent). stcc encrypts the tokens with
     `/var/lib/stcc/secret.key`, which stays out of the backup: after a restore, paste the tokens
     again in Settings.
+
+15. **Tangled** (`pds.dragonslibrary.xyz` and `knot.dragonslibrary.xyz`, git hosting that shows up
+    on [tangled.org](https://tangled.org)). The PDS holds your account and the knot holds the
+    repos. Both stay off until their secrets exist, and the knot also needs the account's DID, so
+    this takes two deploys.
+
+    1. Make the secrets, in the devshell with the YubiKey. The YubiKey-encrypted `.age` files in
+       this repo are also the off-server copy of these keys, so keep them: losing `knot.age` locks
+       the knot out of its repos' signing keys, and losing `pds.age` loses control of the DID.
+       ```sh
+       nix run .#tangled-secrets   # writes pds.age and knot.age, refuses to replace them
+       git add modules/services/server/tangled
+       agenix rekey -a && git add .secrets/hoseki
+       ```
+    2. Deploy. This starts the PDS. Then make your account on hoseki; it prints the DID and a
+       password. Save both.
+       ```sh
+       curl https://pds.dragonslibrary.xyz/xrpc/_health
+       sudo pdsadmin account create <email> <name>.dragonslibrary.xyz
+       curl https://<name>.dragonslibrary.xyz/.well-known/atproto-did   # prints the same DID
+       ```
+       Don't use a name that is already a service here (`git`, `photos`, ...).
+    3. Put the DID in `adminDid` in `services/server/tangled/tangled.nix` and deploy again. This
+       starts the knot. Build this one on your workstation, not with `just deploy`: compiling the
+       knot takes more than 3 GB of memory for one process, too much for the VM. The same goes for
+       any deploy after a knot or nixpkgs bump.
+       ```sh
+       nh os switch --hostname hoseki --target-host cinnabar@<ip>   # no --build-host: builds here
+       curl https://knot.dragonslibrary.xyz/xrpc/_health
+       knot-server --config /etc/knot/config.toml doctor   # can the relays reach it?
+       ```
+    4. On tangled.org, sign in with `<name>.dragonslibrary.xyz` (it sends you to your own PDS for
+       the password). Add your SSH public key in Settings, then the knot under Settings → Knots.
+       New repos can then pick `knot.dragonslibrary.xyz`.
+
+    Git over SSH is on port 2223. `homeManager.tangled` sets that up for `dragon`, so the clone
+    URLs tangled.org shows work as they are; elsewhere, use
+    `ssh://git@knot.dragonslibrary.xyz:2223/...`. The knot's public contact address is
+    `admin@dragonslibrary.xyz`, which needs a mailbox or a forward to reach you. The PDS sends no
+    mail: codes it would mail are in `journalctl -u bluesky-pds`.
 
 ## Day-to-day
 

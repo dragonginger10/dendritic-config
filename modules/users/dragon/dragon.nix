@@ -31,6 +31,7 @@ in
           shell
           developer
           forgejo
+          tangled
         ];
         home.stateVersion = "25.11";
       };
