@@ -1,18 +1,8 @@
 {
-  flake.modules.wrapper.niri =
-    { lib, pkgs, ... }:
-    {
-      menus."Mod+d".m = {
-        desc = "mattermost";
-        cmd = lib.getExe pkgs.mattermost-desktop;
-      };
-    };
-
   flake.modules.homeManager.gui =
     { pkgs, ... }:
     {
       home.packages = with pkgs; [
-        mattermost-desktop
         mupdf
         feh
         nautilus
