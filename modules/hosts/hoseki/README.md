@@ -209,7 +209,8 @@ All commands run from the repo root.
        knot-server --config /etc/knot/config.toml doctor   # can the relays reach it?
        ```
     4. On tangled.org, sign in with `<name>.dragonslibrary.xyz` (it sends you to your own PDS for
-       the password). Add your SSH public key in Settings, then the knot under Settings → Knots.
+       the password). Add your SSH public key (`~/.ssh/id_mldsa44_ed25519.pub`, made with
+       `ssh-keygen -t mldsa44-ed25519`) in Settings, then the knot under Settings → Knots.
        New repos can then pick `knot.dragonslibrary.xyz`.
 
     Git over SSH is on port 2223. `homeManager.tangled` sets that up for `dragon`, so the clone
