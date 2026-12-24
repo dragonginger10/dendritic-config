@@ -1,0 +1,111 @@
+#!/usr/bin/env nix
+#! nix shell nixpkgs#nushell nixpkgs#pandoc nixpkgs#python3Packages.weasyprint nixpkgs#cups nixpkgs#xdg-utils nixpkgs#coreutils --command nu --no-config-file
+
+# How the page looks. For index cards later, change `size` and the font sizes.
+const CSS = '
+@page { size: Letter; margin: 0.75in; }
+body { font: 11.5pt/1.5 "Noto Sans", "Liberation Sans", "DejaVu Sans", sans-serif; color: #1f2328; margin: 0; }
+h1, h2, h3, h4 { line-height: 1.25; margin: 1.2em 0 0.5em; break-after: avoid; }
+h1 { font-size: 2em; margin-top: 0; }
+h1, h2 { border-bottom: 1px solid #d1d9e0; padding-bottom: 0.25em; }
+h2 { font-size: 1.45em; }
+h3 { font-size: 1.2em; }
+p, ul, ol, table, pre, blockquote { margin: 0 0 0.9em; }
+ul, ol { padding-left: 1.8em; }
+li { break-inside: avoid; margin: 0.2em 0; }
+li > p { margin: 0 0 0.3em; }
+li > ul, li > ol { margin-bottom: 0; }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; max-height: 4in; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid #d1d9e0; padding: 0.35em 0.8em; }
+th { background: #f6f8fa; }
+tr, pre, img { break-inside: avoid; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 0.88em; background: #f0f1f3; padding: 0.1em 0.3em; }
+pre { background: #f6f8fa; padding: 0.8em; white-space: pre-wrap; }
+pre code { background: none; padding: 0; }
+blockquote, .note, .tip, .important, .warning, .caution { border-left: 4px solid #d1d9e0; padding-left: 1em; margin: 0 0 0.9em; }
+.title p { font-weight: bold; margin-bottom: 0.2em; }
+hr { border: 0; border-top: 2px solid #d1d9e0; margin: 1.5em 0; }
+ul.task-list { list-style: none; padding-left: 1.6em; }
+input[type=checkbox] { appearance: none; display: inline-block; width: 0.8em; height: 0.8em; border: 1px solid #59636e; margin-right: 0.5em; vertical-align: -0.05em; }
+input[type=checkbox][checked] { background: #59636e; }
+input[type=checkbox]::before { content: none; }
+'
+
+# Tidy up the Obsidian-only syntax that pandoc does not understand.
+def clean-markdown [title: string]: string -> string {
+    let text = $in
+        | str replace --all "\r\n" "\n"
+        | str replace --regex '(?s)\A\x{FEFF}?---\n.*?\n---[ \t]*(\n|\z)' ''   # properties
+        | str replace --all --regex '(?s)%%.*?%%' ''                            # comments
+        | str replace --all --regex '(?m)^> ?\[!\w+\][+-]?[ \t]+(\S.*)$' "> **$1**\n>"  # titled callouts
+        | str replace --all --regex '(?i)!\[\[(?:[^\]|]*/)?([^\]|/]+\.(?:png|jpe?g|gif|webp|svg|bmp|avif))(?:\|(\d+))?[^\]]*\]\]' '<img src="$1" style="width: ${2}px">'
+        | str replace --all '![[' '[['                                          # embedded notes become plain text
+
+    # Obsidian shows the file name as the title, so do the same if there is no H1.
+    if $text =~ '(?m)^# ' { $text } else { $"# ($title)\n\n($text)" }
+}
+
+# Folders to look for images in: beside the note, plus anywhere in its Obsidian vault.
+def image-folders [note: path]: string -> string {
+    let names = $in | parse --regex '!\[\[(?<name>[^\]|#]+)' | get name | each { str trim | path basename } | uniq
+    mut root = $note | path dirname
+    let here = $root
+    while $root != '/' and not ($root | path join .obsidian | path exists) {
+        $root = $root | path dirname
+    }
+    if $root == '/' or ($names | is-empty) { return $here }
+    let vault = $root
+    let found = glob $"($vault | str replace --all --regex '([\[\]{}*?()<>:,$\\])' '\$1')/**/*" --no-dir
+        | where { ($in | path basename) in $names }
+        | path dirname
+    [$here $vault ...$found] | uniq | str join ':'
+}
+
+# Render a Markdown file the way Obsidian or GitHub would, and print it.
+def main [
+    file: path                 # Markdown file to print
+    --preview (-p)             # Open the PDF instead of printing
+    --output (-o): path        # Save the PDF here instead of printing
+    --printer (-d): string     # Printer to use (default: the system default)
+    --copies (-n): int = 1     # Number of copies
+] {
+    if ($file | path type) != 'file' {
+        print --stderr $"print-md: no such file: ($file)"
+        exit 1
+    }
+    let note = $file | path expand
+    let title = $note | path parse | get stem
+    let source = open --raw $note | decode utf-8
+    let work = ^mktemp --directory --tmpdir print-md.XXXXXX | str trim
+    try {
+        let css = $work | path join style.html
+        let html = $work | path join page.html
+        let pdf = $work | path join $"($title).pdf"
+
+        $"<style>($CSS)</style>" | save $css
+        ($source | clean-markdown $title
+            | ^pandoc --from gfm-yaml_metadata_block+wikilinks_title_after_pipe+hard_line_breaks --to html5
+                --standalone --embed-resources --resource-path ($source | image-folders $note)
+                --metadata $"pagetitle=($title)" --metadata document-css=false
+                --include-in-header $css --output $html)
+        ^weasyprint --quiet $html $pdf
+
+        if $output != null {
+            cp $pdf $output
+            print $"Saved ($output)"
+        } else if $preview {
+            ^xdg-open $pdf
+        } else {
+            let target = if $printer == null { [] } else { [-d $printer] }
+            ^lp ...$target -n $copies -o media=Letter -t $title $pdf
+        }
+    } catch {|err|
+        rm --recursive --force $work
+        print --stderr $"print-md: failed: ($err.msg)"
+        exit 1
+    }
+    if not $preview or $output != null { rm --recursive $work }   # the viewer still needs a preview
+}
+
