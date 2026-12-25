@@ -1,6 +1,6 @@
 { self, ... }:
 {
-  nixosHosts.mini.enable = false;
+  nixosHosts.mini.enable = true;
   flake.modules.nixos."confs/mini" =
     {
       config,
@@ -13,6 +13,8 @@
         base
         dragon
         vm
+        labwc
+        displayManager
       ];
 
       config = {
@@ -22,11 +24,6 @@
           "/".device = "/dev/vda1";
         };
 
-        services.xserver = {
-          enable = true;
-          desktopManager.lxqt.enable = true;
-          displayManager.lightdm.enable = true;
-        };
       };
     };
 }
