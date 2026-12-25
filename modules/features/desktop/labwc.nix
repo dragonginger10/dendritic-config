@@ -35,7 +35,7 @@
     {
       home.packages = with pkgs; [
         fuzzel
-
+        foot
       ];
 
       # labwc's built-in binds (A-Tab, A-F4, W-a, W-arrows, …) stay enabled via
@@ -48,7 +48,7 @@
           <keyboard>
             <default />
             <keybind key="W-Return">
-              <action name="Execute" command="${lib.getExe config.preference.labwc.terminal}" />
+              <action name="Execute" command="${lib.getExe pkgs.foot}" />
             </keybind>
             <keybind key="W-r">
               <action name="Execute" command="${pkgs.fuzzel}/bin/fuzzel" />
