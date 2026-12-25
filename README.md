@@ -67,7 +67,7 @@ The flake produces:
 - `flake.nixosConfigurations` - All defined NixOS systems
 - `flake.homeConfigurations` - All defined home-manager configs
 - `flake.packages.*` - Custom packages, wrapped programs (niri, neovim, …), [flake-file](https://flake-file.oeiuwq.com/) tools (`write-flake`), and the terranix config for hoseki
-- `flake.lib.*` - Helper functions, including `packageReportFor` (used by `just pkgs`)
+- `flake.lib.*` - Helper functions, including `packageReportFor` (used by `scripts/pkgs.nu`)
 - `flake.schemas.*` - Custom schema to allow checks and viewing of custom outputs
 
 ## Usage
@@ -80,13 +80,12 @@ just switch phos   # same, targeting a specific host
 just home          # switch home-manager config for current user
 just test          # dry-run build to check for errors
 just check         # format, regenerate flake.nix, run flake checks
-just pkgs [host]   # list packages a host installs, grouped by feature (--all for everything)
 just vm            # build and launch a VM for the current host
 just up            # update flake inputs
 just --list        # full command reference
 ```
 
-In nushell, `use scripts/pkgs.nu` gives a `pkgs <host>` command that returns a table you can pipe.
+`nu scripts/pkgs.nu [host]` lists the packages a host installs, grouped by feature (`--all` for everything). In nushell, `use scripts/pkgs.nu` gives a `pkgs <host>` command that returns a table you can pipe.
 
 ## Hosts
 

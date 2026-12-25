@@ -20,10 +20,6 @@ up: flake
     git add ./flake.lock
     git commit -m "{{ datetime('%F') }}: updated flake.lock"
 
-# list packages installed on a host (flags: --all, --scope <s>, --json)
-pkgs target=host *flags:
-    nu scripts/pkgs.nu {{ target }} {{ flags }}
-
 test target=host:
     nh os build --show-trace --dry --hostname {{ target }}
 
@@ -46,9 +42,6 @@ switch target=host:
     step "Building and switching {{ target }}" nh os switch --hostname {{ target }}
     rm -f "$log"
     echo -e "\e[32mSwitched {{ target }}\e[0m"
-
-back:
-    nh os rollback
 
 home:
     nh home switch --configuration {{ user }} --offline 
