@@ -6,9 +6,11 @@ host := `hostname`
 user := `whoami`
 default: check
 
+[private]
 fmt:
     nix fmt .
 
+[private]
 flake:
     nix run ".#write-flake"
 
