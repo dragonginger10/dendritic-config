@@ -14,6 +14,7 @@
       options.preferences.labwc.terminal = lib.mkOption {
         type = lib.types.package;
         default = pkgs.foot;
+        description = "Terminal that labwc's Super+Return opens.";
       };
 
       config = {
@@ -25,17 +26,22 @@
       };
     };
 
+  # `config` in here is Home Manager's own; the option above is a NixOS one, so
+  # it's read through `osConfig`.
   flake.modules.homeManager.labwc =
     {
       pkgs,
       lib,
-      config,
+      osConfig,
       ...
     }:
+    let
+      inherit (osConfig.preferences.labwc) terminal;
+    in
     {
-      home.packages = with pkgs; [
-        fuzzel
-        foot
+      home.packages = [
+        pkgs.fuzzel
+        terminal
       ];
 
       # labwc's built-in binds (A-Tab, A-F4, W-a, W-arrows, …) stay enabled via
@@ -48,7 +54,7 @@
           <keyboard>
             <default />
             <keybind key="W-Return">
-              <action name="Execute" command="${lib.getExe pkgs.foot}" />
+              <action name="Execute" command="${lib.getExe terminal}" />
             </keybind>
             <keybind key="W-r">
               <action name="Execute" command="${pkgs.fuzzel}/bin/fuzzel" />
