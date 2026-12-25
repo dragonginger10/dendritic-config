@@ -14,11 +14,6 @@
         self.modules.homeManager.gui
       ];
 
-      environment.systemPackages = with pkgs.local; [
-        antra
-        grist-desktop
-      ];
-
       services.udev.packages = [ pkgs.vial ];
     };
 }

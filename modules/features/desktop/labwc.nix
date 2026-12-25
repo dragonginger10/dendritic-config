@@ -4,19 +4,45 @@
   # wlroots stack and shows up as a second session in the ly greeter, so niri
   # stays untouched and both can be picked per login.
   flake.modules.nixos.labwc =
-    { config, ... }:
     {
-      programs.labwc.enable = true;
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      options.preferences.labwc.terminal = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.foot;
+        description = "Terminal that labwc's Super+Return opens.";
+      };
 
-      home-manager.users.${config.preferences.user.name}.imports = [
-        self.modules.homeManager.labwc
-      ];
+      config = {
+        programs.labwc.enable = true;
+
+        home-manager.users.${config.preferences.user.name}.imports = [
+          self.modules.homeManager.labwc
+        ];
+      };
     };
 
+  # `config` in here is Home Manager's own; the option above is a NixOS one, so
+  # it's read through `osConfig`.
   flake.modules.homeManager.labwc =
-    { pkgs, ... }:
     {
-      home.packages = [ pkgs.fuzzel ];
+      pkgs,
+      lib,
+      osConfig,
+      ...
+    }:
+    let
+      inherit (osConfig.preferences.labwc) terminal;
+    in
+    {
+      home.packages = [
+        pkgs.fuzzel
+        terminal
+      ];
 
       # labwc's built-in binds (A-Tab, A-F4, W-a, W-arrows, …) stay enabled via
       # <default />; only the terminal and launcher are pointed at this repo's
@@ -28,7 +54,7 @@
           <keyboard>
             <default />
             <keybind key="W-Return">
-              <action name="Execute" command="${pkgs.ghostty}/bin/ghostty" />
+              <action name="Execute" command="${lib.getExe terminal}" />
             </keybind>
             <keybind key="W-r">
               <action name="Execute" command="${pkgs.fuzzel}/bin/fuzzel" />

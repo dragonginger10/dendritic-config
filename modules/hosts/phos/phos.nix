@@ -24,7 +24,6 @@
         asryx
         ai
         chat
-        desko
         dev
         gaming
         gramps
