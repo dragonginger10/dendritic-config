@@ -3,12 +3,18 @@
     {
       config,
       lib,
+      options,
       pkgs,
       ...
     }:
     let
       alts = config.preferences.editors.alternatives.enable;
-      themed-nvim = pkgs.local.neovim.extend config.stylix.targets.nixvim.exportedModule;
+      # Stylix is optional: without it, neovim keeps its own colours.
+      nvim =
+        if options ? stylix && config.stylix.enable then
+          pkgs.local.neovim.extend config.stylix.targets.nixvim.exportedModule
+        else
+          pkgs.local.neovim;
     in
     {
       options.preferences.editors = {
@@ -19,7 +25,7 @@
         environment.systemPackages =
           with pkgs;
           [
-            themed-nvim
+            nvim
           ]
           ++ lib.optionals alts [
             evil-helix

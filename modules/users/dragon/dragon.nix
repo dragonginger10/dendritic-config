@@ -27,7 +27,6 @@ in
       homeManager.${username} = {
         imports = with self.modules.homeManager; [
           dragon-packages
-          stylix
           shell
           developer
           forgejo

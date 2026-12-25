@@ -6,15 +6,23 @@
   };
 
   flake.modules.nixos.eldritch-cursors =
-    { pkgs, ... }:
     {
-      environment.systemPackages = [ pkgs.local.eldritch-cursors ];
-
-      stylix.cursor = {
-        name = "eldritch-great-old-green-cursors";
-        package = pkgs.local.eldritch-cursors;
-        size = 32;
-      };
+      lib,
+      options,
+      pkgs,
+      ...
+    }:
+    {
+      config = lib.mkMerge [
+        { environment.systemPackages = [ pkgs.local.eldritch-cursors ]; }
+        (lib.optionalAttrs (options ? stylix) {
+          stylix.cursor = {
+            name = "eldritch-great-old-green-cursors";
+            package = pkgs.local.eldritch-cursors;
+            size = 32;
+          };
+        })
+      ];
     };
 
   perSystem =

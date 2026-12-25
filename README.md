@@ -157,7 +157,6 @@ pkgs https://github.com/owner/repo  # someone else's flake; add #host to pick on
        {
          homeManager.<username> = {
            imports = with self.modules.homeManager; [
-             stylix
              shell
            ];
            home.stateVersion = "25.11";
@@ -171,6 +170,8 @@ pkgs https://github.com/owner/repo  # someone else's flake; add #host to pick on
 
 1. Create `modules/features/<feature>/<feature>.nix` defining `flake.modules.nixos.<feature>`, `flake.modules.homeManager.<feature>`, or both.
 2. Add `<feature>` to the imports of any host that should have it.
+
+Stylix is optional. The `stylix` NixOS module themes the system and its Home-Manager users, and `niri` imports it. Add `stylix` to a host's imports to theme it without niri. Don't import it from a user or from `desktop`.
 
 ## Testing in VM
 

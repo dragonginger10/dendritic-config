@@ -36,7 +36,6 @@ in
           (inputs.home-manager.lib.homeManagerConfiguration {
             pkgs = inputs.nixpkgs.legacyPackages.${options.system};
             modules = [
-              inputs.stylix.homeModules.stylix
               config.flake.modules.homeManager.nix
               (config.flake.modules.homeManager.${user} or { })
               config.flake.modules.generic.constants
