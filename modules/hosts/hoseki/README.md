@@ -48,7 +48,6 @@ All commands run from the repo root.
 5. **Deploy.** Builds on the VM and switches.
    ```sh
    just deploy hoseki cinnabar <ip>
-   just activate hoseki cinnabar <ip>   # only if the old image's systemd makes `deploy` fail
    ```
 6. **Verify.**
    ```sh
