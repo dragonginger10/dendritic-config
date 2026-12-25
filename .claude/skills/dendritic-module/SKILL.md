@@ -220,6 +220,6 @@ nix flake check                 # evaluates every host + home config
 just test <host>                # dry-run build for each host you touched
 ```
 
-For a quick targeted eval: `nix eval .#nixosConfigurations.<host>.config.<option.path>` (e.g. `…config.services.<name>.enable`), or `…config.home-manager.users.dragon.programs.<x>.enable`. `nu scripts/pkgs.nu <host>` shows which feature contributes which package — useful to confirm the module landed on the host you meant and nowhere else. Run `statix check modules/` if the pre-commit hook would complain.
+For a quick targeted eval: `nix eval .#nixosConfigurations.<host>.config.<option.path>` (e.g. `…config.services.<name>.enable`), or `…config.home-manager.users.dragon.programs.<x>.enable`. `modules/features/scripts/bin/pkgs -H <host>` shows which feature contributes which package — useful to confirm the module landed on the host you meant and nowhere else. Run `statix check modules/` if the pre-commit hook would complain.
 
 Don't run `just switch` (it activates on the live machine) unless the user asks. Report what you checked and on which hosts; if a check was skipped (e.g. a secret file the user still has to create), say so.
