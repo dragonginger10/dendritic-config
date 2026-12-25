@@ -1,0 +1,308 @@
+#!/usr/bin/env nu
+
+# List the packages a flake's host installs, and what pulled each one in.
+#
+#   pkgs                                      this machine's host, flake in the current directory
+#   pkgs -H hoseki                            another host
+#   pkgs https://github.com/owner/repo        someone else's flake (any flake ref works)
+#   pkgs github:owner/repo#host               ... and one of its hosts
+#
+# A flake without NixOS hosts gets its `packages` output listed instead.
+#
+# Tiers:
+#   explicit  listed in that flake
+#   enabled   added by an upstream module the flake enabled (programs.*.enable, services.*.enable, ...)
+#   implicit  NixOS / Home-Manager defaults (hidden unless --all)
+
+const REPORT = r#'
+# { url, host, system } -> { host, hosts, rows = [ { scope from name version tier } ] }
+{ url, host, system }:
+let
+  flake = builtins.getFlake url;
+  repo = toString (flake.sourceInfo.outPath or flake.outPath);
+  configs = flake.nixosConfigurations or { };
+  hosts = builtins.attrNames configs;
+
+  # The asked-for host, or the only one there is. Null when it is not clear which.
+  chosen =
+    if configs ? ${host} then host
+    else if builtins.length hosts == 1 then builtins.head hosts
+    else null;
+  cfg = configs.${chosen};
+  inherit (cfg.pkgs) lib;
+  inherit (lib)
+    attrByPath
+    concatMap
+    findFirst
+    hasPrefix
+    mapAttrsToList
+    removeSuffix
+    splitString
+    unique
+    ;
+
+  # Resolve mkIf / mkMerge / mkOverride / mkOrder wrappers in a raw definition.
+  unwrap =
+    v:
+    let
+      t = v._type or null;
+    in
+    if t == "if" then
+      (if v.condition then unwrap v.content else [ ])
+    else if t == "merge" then
+      concatMap unwrap v.contents
+    else if t == "override" || t == "order" then
+      unwrap v.content
+    else
+      [ v ];
+  valuesOf =
+    def: concatMap (x: if builtins.isList x then concatMap unwrap x else [ x ]) (unwrap def.value);
+
+  # A module written inline in the `nixosSystem` call (not in a file of its own) is
+  # labelled with nixpkgs' flake.nix, or not at all.
+  isInline = file: file == "<unknown-file>" || builtins.match "/nix/store/[^/]+/flake\\.nix" file != null;
+
+  fromRepo = file: hasPrefix repo file || isInline file;
+
+  # "…/features/shell/environment.nix, via option flake.modules.nixos.environment" -> "environment"
+  featureOf =
+    file:
+    let
+      m = builtins.match ".*, via option flake\\.modules\\.[^.]+\\.\"?([^\"]+)\"?" file;
+    in
+    if m != null then builtins.head m
+    else if isInline file && !(hasPrefix repo file) then "(inline)"
+    else removeSuffix ".nix" (lib.removePrefix "${repo}/" file);
+
+  # Upstream module file -> candidate option paths that may have turned it on.
+  # e.g. ".../modules/services/networking/firewall.nix" -> [ [services networking] [services firewall] ]
+  candidatesOf =
+    file:
+    let
+      m = builtins.match ".*/modules/(programs|services|hardware|virtualisation)/(.+)" file;
+      kind = builtins.elemAt m 0;
+      parts = map (removeSuffix ".nix") (splitString "/" (builtins.elemAt m 1));
+    in
+    if m == null then
+      [ ]
+    else
+      map (p: [
+        kind
+        p
+      ]) (lib.filter (p: p != "default") parts);
+
+  # Feature name in this repo that enabled the upstream module defining `file`, or null.
+  enablerOf =
+    options: file:
+    let
+      repoDefs =
+        path:
+        let
+          opt = attrByPath (path ++ [ "enable" ]) null options;
+        in
+        if opt ? definitionsWithLocations then
+          lib.filter (d: fromRepo d.file && builtins.elem true (unwrap d.value)) opt.definitionsWithLocations
+        else
+          [ ];
+      hit = findFirst (path: repoDefs path != [ ]) null (candidatesOf file);
+    in
+    if hit == null then null else featureOf (builtins.head (repoDefs hit)).file;
+
+  safe =
+    default: v:
+    let
+      r = builtins.tryEval v;
+    in
+    if r.success then r.value else default;
+
+  pkgName = p: safe "?" (if lib.isDerivation p then lib.getName p else toString p);
+  pkgVersion = p: safe "" (p.version or "");
+
+  # Rows for one list option (`opt`), resolving "enabled" against `options`.
+  rowsOf =
+    scope: options: opt:
+    concatMap (
+      def:
+      let
+        enabler = if fromRepo def.file then null else enablerOf options def.file;
+        tier =
+          if fromRepo def.file then
+            "explicit"
+          else if enabler != null then
+            "enabled"
+          else
+            "implicit";
+        from =
+          if fromRepo def.file then
+            featureOf def.file
+          else if enabler != null then
+            enabler
+          else
+            lib.last (splitString "-source/" def.file);
+      in
+      map (p: {
+        inherit scope tier from;
+        name = pkgName p;
+        version = pkgVersion p;
+      }) (valuesOf def)
+    ) opt.definitionsWithLocations;
+
+  rank = {
+    explicit = 0;
+    enabled = 1;
+    implicit = 2;
+  };
+
+  # Merge duplicate (scope, name) rows: keep the strongest tier, join sources.
+  dedupe =
+    rows:
+    mapAttrsToList (
+      _: group:
+      let
+        best = lib.foldl' (
+          a: b: if rank.${b.tier} < rank.${a.tier} then b else a
+        ) (builtins.head group) group;
+      in
+      best
+      // {
+        from = lib.concatStringsSep ", " (
+          unique (map (r: r.from) (lib.filter (r: r.tier == best.tier) group))
+        );
+      }
+    ) (lib.groupBy (r: "${r.scope}/${r.name}") rows);
+
+  optionRows =
+    scope: options: path:
+    let
+      opt = attrByPath path null options;
+    in
+    if opt == null then [ ] else rowsOf scope options opt;
+
+  homeRows =
+    let
+      metas = cfg.options.home-manager.users.valueMeta.attrs or null;
+    in
+    if !(cfg.options ? home-manager) then
+      [ ]
+    else if metas != null then
+      concatMap (u: optionRows "home:${u}" metas.${u}.configuration.options [ "home" "packages" ]) (
+        builtins.attrNames metas
+      )
+    else
+      # Older nixpkgs does not expose the users' options, so there is no telling
+      # which file added a package.
+      lib.concatLists (
+        mapAttrsToList (
+          u: user:
+          map (p: {
+            scope = "home:${u}";
+            from = "home-manager";
+            tier = "enabled";
+            name = pkgName p;
+            version = pkgVersion p;
+          }) user.home.packages
+        ) cfg.config.home-manager.users
+      );
+
+  hostRows = dedupe (
+    optionRows "system" cfg.options [ "environment" "systemPackages" ]
+    ++ optionRows "system-fonts" cfg.options [ "fonts" "packages" ]
+    ++ homeRows
+  );
+
+  # For flakes without hosts: the packages they build. Plain builtins, as such a
+  # flake need not have a nixpkgs to take `lib` from.
+  outputs = flake.packages.${system} or { };
+  try = default: v: let r = builtins.tryEval v; in if r.success then r.value else default;
+  outputRows = map (
+    name:
+    let
+      p = outputs.${name};
+    in
+    {
+      inherit name;
+      scope = "packages.${system}";
+      from = "flake";
+      tier = "explicit";
+      version = try "" (p.version or "");
+    }
+  ) (builtins.attrNames outputs);
+in
+{
+  inherit hosts;
+  host = chosen;
+  rows =
+    if hosts == [ ] then outputRows
+    else if chosen == null then [ ]
+    else hostRows;
+}
+'#
+
+# Nix reads a plain https://github.com/... URL as a tarball, so turn a pasted one
+# (repo page, .git or /tree/<branch>) into a github: ref.
+def flake-ref [ref: string] {
+    let gh = $ref | parse --regex '^(?:https?://)?(?:www\.)?github\.com/(?<owner>[^/]+)/(?<repo>[^/?]+?)(?:\.git)?(?:/tree/(?<branch>[^?]+?))?/?$'
+    if ($gh | is-empty) { return $ref }
+    let gh = $gh | first
+    [$"github:($gh.owner)/($gh.repo)" $gh.branch] | where {|s| $s | is-not-empty } | str join "/"
+}
+
+# Run nix and parse its JSON; on failure, show its error and stop.
+def --wrapped nix-json [...args: string] {
+    let out = do { ^nix --extra-experimental-features "nix-command flakes" ...$args } | complete
+    if $out.exit_code != 0 {
+        print --stderr ($out.stderr | str trim)
+        exit $out.exit_code
+    }
+    $out.stdout | from json
+}
+
+# Quote a value as a Nix string literal.
+def nix-string [value: string] {
+    $value | to json | str replace --all "${" "\\${"
+}
+
+def main [
+  flake: string = "." # flake to look at: a path, a flake ref or a GitHub URL, optionally with #host
+  --host (-H): string # nixosConfiguration name (default: this machine's, or the flake's only host)
+  --all (-a) # include implicit packages
+  --scope (-s): string # only show one scope: system, system-fonts, home:<user>
+  --count (-c) # Get count of pkgs
+  --json # print raw JSON instead of a table
+] {
+    let parts = $flake | split row --number 2 "#"
+    let host = $host | default ($parts | get 1?) | default ""
+    let wanted = if ($host | is-empty) { sys host | get hostname } else { $host }
+    let system = $"($nu.os-info.arch)-($nu.os-info.name | str replace macos darwin)"
+
+    let meta = nix-json flake metadata --json --no-write-lock-file (flake-ref $parts.0)
+    # A clean or remote flake is locked, so it evaluates in pure mode and can't read
+    # files outside itself. Only a checkout with uncommitted changes needs --impure.
+    let impure = if $meta.locked?.narHash? == null or $meta.locked?.dirtyRev? != null { [--impure] } else { [] }
+    let args = {url: $meta.url host: $wanted system: $system} | items {|k v| $"($k) = (nix-string $v);" } | str join " "
+    let report = nix-json eval --json ...$impure --expr $"\(($REPORT)) { ($args) }"
+
+    if ($report.hosts | is-not-empty) and ($report.host == null or ($host | is-not-empty) and $report.host != $host) {
+        print --stderr $"No host '($wanted)' in this flake. Pick one with --host: ($report.hosts | str join ', ')"
+        exit 1
+    }
+
+    let rows = $report.rows | where {|r| ($scope == null) or ($r.scope == $scope) }
+    let shown = $rows | where {|r| $all or $r.tier != "implicit" }
+
+    if $json {
+        $shown | to json
+    } else if $count {
+        let counts = $rows | group-by tier | transpose tier rows | each {|g| { tier: $g.tier count: ($g.rows | length) } }
+        let count = {|t|
+            $counts | where tier == $t | get count.0? | default 0
+        }
+        let hidden = if $all { "" } else { " (hidden, use --all)" }
+
+        print $"(do $count explicit) explicit · (do $count enabled) enabled · (do $count implicit) implicit($hidden)"
+    } else {
+        $shown
+        | sort-by scope from name
+        | select scope from name version tier
+    }
+}
