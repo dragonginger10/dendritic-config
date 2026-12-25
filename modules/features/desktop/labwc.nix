@@ -4,19 +4,39 @@
   # wlroots stack and shows up as a second session in the ly greeter, so niri
   # stays untouched and both can be picked per login.
   flake.modules.nixos.labwc =
-    { config, ... }:
     {
-      programs.labwc.enable = true;
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    {
+      options.preferences.labwc.terminal = lib.mkOption {
+        type = lib.types.package;
+        default = pkgs.foot;
+      };
 
-      home-manager.users.${config.preferences.user.name}.imports = [
-        self.modules.homeManager.labwc
-      ];
+      config = {
+        programs.labwc.enable = true;
+
+        home-manager.users.${config.preferences.user.name}.imports = [
+          self.modules.homeManager.labwc
+        ];
+      };
     };
 
   flake.modules.homeManager.labwc =
-    { pkgs, ... }:
     {
-      home.packages = [ pkgs.fuzzel ];
+      pkgs,
+      lib,
+      config,
+      ...
+    }:
+    {
+      home.packages = with pkgs; [
+        fuzzel
+
+      ];
 
       # labwc's built-in binds (A-Tab, A-F4, W-a, W-arrows, …) stay enabled via
       # <default />; only the terminal and launcher are pointed at this repo's
@@ -28,7 +48,7 @@
           <keyboard>
             <default />
             <keybind key="W-Return">
-              <action name="Execute" command="${pkgs.ghostty}/bin/ghostty" />
+              <action name="Execute" command="${lib.getExe config.preference.labwc.terminal}" />
             </keybind>
             <keybind key="W-r">
               <action name="Execute" command="${pkgs.fuzzel}/bin/fuzzel" />
