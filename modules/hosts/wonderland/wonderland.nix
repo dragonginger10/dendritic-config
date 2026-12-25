@@ -11,6 +11,7 @@
         determinate
         dragon
         desktop
+        stylix
         work
       ];
 

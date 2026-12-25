@@ -5,6 +5,8 @@
   flake.modules.nixos.niri =
     { pkgs, ... }:
     {
+      imports = [ self.modules.nixos.stylix ];
+
       environment.systemPackages = [ pkgs.xwayland-satellite ];
 
       programs.niri = {

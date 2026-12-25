@@ -5,7 +5,6 @@
     { config, pkgs, ... }:
     {
       imports = with self.modules.nixos; [
-        stylix
         fonts
         flatpaks
         sound
