@@ -155,10 +155,14 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
+  # The app replaces PATH at startup with a fixed list that lacks the per-user profile,
+  # so xdg-open can't find a browser installed by Home Manager and links do nothing.
+  # Going through the desktop portal keeps the session's own PATH.
   postFixup = ''
     makeShellWrapper "$out/${appDir}/claude-desktop" "$out/bin/claude-desktop" \
       "''${gappsWrapperArgs[@]}" \
       --suffix PATH : ${lib.makeBinPath [ xdg-utils ]} \
+      --set-default NIXOS_XDG_OPEN_USE_PORTAL 1 \
       --prefix LD_LIBRARY_PATH : ${
         lib.makeLibraryPath [
           libglvnd
