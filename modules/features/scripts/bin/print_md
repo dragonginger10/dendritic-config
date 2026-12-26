@@ -1,12 +1,13 @@
 #!/usr/bin/env nix
-#! nix shell nixpkgs#nushell nixpkgs#pandoc nixpkgs#python3Packages.weasyprint nixpkgs#cups nixpkgs#xdg-utils nixpkgs#coreutils --command nu --no-config-file
+#! nix shell nixpkgs#nushell nixpkgs#pandoc nixpkgs#python3Packages.weasyprint nixpkgs#cups nixpkgs#xdg-utils nixpkgs#coreutils nixpkgs#poppler-utils --command nu --no-config-file
 
-# How the page looks. For index cards later, change `size` and the font sizes.
+# How the page looks. For index cards later, change `size` here and the sizes in LAYOUTS.
 const CSS = '
-@page { size: Letter; margin: 0.75in; }
-body { font: 11.5pt/1.5 "Noto Sans", "Liberation Sans", "DejaVu Sans", sans-serif; color: #1f2328; margin: 0; }
+@page { size: Letter; }
+body { line-height: 1.5; font-family: "Noto Sans", "Liberation Sans", "DejaVu Sans", sans-serif; color: #1f2328; margin: 0; column-gap: 2.5em; }
 h1, h2, h3, h4 { line-height: 1.25; margin: 1.2em 0 0.5em; break-after: avoid; }
 h1 { font-size: 2em; margin-top: 0; }
+h1:first-child { column-span: all; }
 h1, h2 { border-bottom: 1px solid #d1d9e0; padding-bottom: 0.25em; }
 h2 { font-size: 1.45em; }
 h3 { font-size: 1.2em; }
@@ -16,7 +17,7 @@ li { break-inside: avoid; margin: 0.2em 0; }
 li > p { margin: 0 0 0.3em; }
 li > ul, li > ol { margin-bottom: 0; }
 a { color: inherit; text-decoration: none; }
-img { max-width: 100%; max-height: 4in; }
+img { max-width: 100%; max-height: 25em; object-fit: contain; object-position: left; }
 table { border-collapse: collapse; }
 th, td { border: 1px solid #d1d9e0; padding: 0.35em 0.8em; }
 th { background: #f6f8fa; }
@@ -32,6 +33,18 @@ input[type=checkbox] { appearance: none; display: inline-block; width: 0.8em; he
 input[type=checkbox][checked] { background: #59636e; }
 input[type=checkbox]::before { content: none; }
 '
+
+# Tried in order until the recipe fits on one page: smaller text first, then two columns.
+const LAYOUTS = [
+    [font columns margin];
+    [11.5 1 0.75]
+    [10.5 1 0.6]
+    [9.5 1 0.5]
+    [10.5 2 0.5]
+    [9.5 2 0.5]
+    [8.5 2 0.5]
+    [7.5 2 0.4]
+]
 
 # Tidy up the Obsidian-only syntax that pandoc does not understand.
 def clean-markdown [title: string]: string -> string {
@@ -69,6 +82,7 @@ def main [
     --preview (-p)             # Open the PDF instead of printing
     --output (-o): path        # Save the PDF here instead of printing
     --printer (-d): string     # Printer to use (default: the system default)
+    --multi-page (-m)          # Keep full-size text and use as many pages as needed
     --copies (-n): int = 1     # Number of copies
 ] {
     if ($file | path type) != 'file' {
@@ -90,7 +104,19 @@ def main [
                 --standalone --embed-resources --resource-path ($source | image-folders $note)
                 --metadata $"pagetitle=($title)" --metadata document-css=false
                 --include-in-header $css --output $html)
-        ^weasyprint --quiet $html $pdf
+
+        let layout_css = $work | path join layout.css
+        mut pages = 0
+        for layout in $LAYOUTS {
+            $"@page { margin: ($layout.margin)in; } body { font-size: ($layout.font)pt; columns: ($layout.columns); }"
+                | save --force $layout_css
+            ^weasyprint --quiet --stylesheet $layout_css $html $pdf
+            $pages = ^pdfinfo $pdf | parse --regex 'Pages:\s+(?<n>\d+)' | get 0.n | into int
+            if $pages == 1 or $multi_page { break }
+        }
+        if $pages > 1 and not $multi_page {
+            error make {msg: $"too long for one page, even at the smallest readable size \(($pages) pages\). Use --multi-page to print it anyway."}
+        }
 
         if $output != null {
             cp $pdf $output
