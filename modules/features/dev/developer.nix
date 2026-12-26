@@ -5,6 +5,11 @@
   ];
 
   flake.modules = {
+    wrapper.niri.menus."Mod+d".c = {
+      desc = "claude";
+      cmd = "claude-desktop";
+    };
+
     # System support for running non-Nix binaries and ~/.local/bin tools.
     nixos.dev = {
       environment.localBinInPath = true;
