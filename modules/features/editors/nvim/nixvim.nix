@@ -9,7 +9,8 @@
     { inputs', pkgs, ... }:
     {
       packages.neovim = inputs'.nixvim.legacyPackages.makeNixvimWithModule {
-        inherit pkgs;
+        # For pkgs.local in nixvim modules.
+        pkgs = pkgs.extend config.flake.overlays.default;
         module = config.flake.modules.nixvim.base;
       };
     };

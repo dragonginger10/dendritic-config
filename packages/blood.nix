@@ -2,8 +2,9 @@
 # self-hosting, so a source build would need one of these binaries anyway.
 #
 # Update: bump `version` and take both hashes from the release's SHA256SUMS.txt
-# (`nix hash convert --hash-algo sha256 --to sri <hex>`). There is no
-# updateScript because nix-update would only refresh one architecture's hash.
+# (`nix hash convert --hash-algo sha256 --to sri <hex>`). No update script,
+# because nix-update would only refresh one architecture's hash.
+# Then update the hash in tree-sitter-blood.nix, which follows this version.
 #
 # The `blood` template builds this file from a locked rev of this repo, so
 # `update blood` in the devshell moves the template to a new version.
