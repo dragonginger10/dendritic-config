@@ -23,6 +23,7 @@
 
         asryx
         ai
+        sillytavern
         chat
         dev
         gaming
