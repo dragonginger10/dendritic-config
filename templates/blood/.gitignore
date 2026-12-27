@@ -1,0 +1,9 @@
+# direnv
+.direnv/
+
+# Blood
+.blood/
+/app
+
+# Nix
+result

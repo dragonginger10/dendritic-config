@@ -7,6 +7,7 @@ let
     python = "Python app development environment";
     typst = "Typst markup environment";
     go = "Go development environment";
+    blood = "Blood development environment";
   };
 in
 {
