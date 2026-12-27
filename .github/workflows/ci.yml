@@ -79,8 +79,8 @@ jobs:
               esac
             done <<< "$changed_files"
 
-            # One package can be an input to another (e.g. fazelib uses
-            # zlib-cli), so build the reverse dependency closure too.
+            # One package can be an input to another (e.g. prosody-snikket uses
+            # snikket-server), so build the reverse dependency closure too.
             i=0
             while [ "$i" -lt "${#selected[@]}" ]; do
               dep=${selected[$i]}
