@@ -20,7 +20,8 @@
     {
       services.sillytavern = {
         enable = true;
-        inherit configFile;
+        # The module's tmpfiles rule wants a string, not a derivation.
+        configFile = "${configFile}";
       };
     };
 }
