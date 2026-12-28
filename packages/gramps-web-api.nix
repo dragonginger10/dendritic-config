@@ -22,13 +22,13 @@
 
 python3Packages.buildPythonApplication (finalAttrs: {
   pname = "gramps-web-api";
-  version = "3.27.3";
+  version = "3.27.4";
   pyproject = true;
 
   src = python3Packages.fetchPypi {
     pname = "gramps_webapi";
     inherit (finalAttrs) version;
-    hash = "sha256-W81ai2odW8eS7vMZFY0LzfPYlsRuHeU1iiJClBXOHKM=";
+    hash = "sha256-8p2ehUhhwqpftScjU7Okzl0rdMGKKCS6HrS4FldOrBg=";
   };
 
   build-system = with python3Packages; [
