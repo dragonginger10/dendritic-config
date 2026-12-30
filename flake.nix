@@ -73,6 +73,10 @@
       url = "github:BirdeeHub/nix-wrapper-modules";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    yapfast = {
+      url = "github:yapfast/yapfast?rev=584d363ef3c9ee1a756baf487881315575add675";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     zen = {
       url = "github:youwen5/zen-browser-flake?rev=458cd16116c362a5e92d5db6bdc3599e4e8b1f4a";
       inputs.nixpkgs.follows = "nixpkgs";
