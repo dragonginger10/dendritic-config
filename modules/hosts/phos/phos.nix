@@ -29,6 +29,7 @@
         forgejo-runner
         gaming
         gramps
+        iphone
         media
         proton
         printing
