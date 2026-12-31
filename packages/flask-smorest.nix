@@ -16,6 +16,8 @@ python3Packages.buildPythonPackage (finalAttrs: {
   };
 
   build-system = [ python3Packages.flit-core ];
+  # Upstream caps flit_core below the 4.x in nixpkgs.
+  pythonRelaxBuildSystem = [ "flit-core" ];
 
   dependencies = with python3Packages; [
     apispec

@@ -21,7 +21,7 @@
 }:
 
 python3Packages.buildPythonApplication (finalAttrs: {
-  pname = "gramps-web-api";
+  pname = "gramps-webapi";
   version = "3.27.4";
   pyproject = true;
 

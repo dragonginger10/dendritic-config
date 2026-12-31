@@ -30,53 +30,6 @@ in
       '';
     in
     {
-      services.forgejo = {
-        enable = true;
-        # Default package (forgejo-lts): the long-term-support line, for a server that
-        # isn't updated often. Switch to pkgs.forgejo for the latest release.
-
-        database.type = "postgres";
-        lfs.enable = true;
-
-        # Nightly `forgejo dump` (repos, LFS, attachments, SQL dump of the database) that the
-        # backup module's restic job picks up at 03:00. Plain tar so restic can deduplicate
-        # it between nights. Restic keeps the history, so only the latest dumps stay on disk.
-        dump = {
-          enable = true;
-          interval = "02:30";
-          type = "tar";
-          age = "2d";
-        };
-
-        settings = {
-          server = {
-            DOMAIN = domain;
-            ROOT_URL = "https://${domain}/";
-            HTTP_ADDR = "127.0.0.1";
-            HTTP_PORT = 3000;
-
-            # Built-in SSH server instead of sharing the system sshd.
-            START_SSH_SERVER = true;
-            SSH_DOMAIN = domain;
-            SSH_PORT = sshPort;
-            SSH_LISTEN_PORT = sshPort;
-            # Clone URLs say git@ instead of the service user (forgejo@).
-            BUILTIN_SSH_SERVER_USER = "git";
-          };
-
-          service.DISABLE_REGISTRATION = true;
-          session.COOKIE_SECURE = true;
-
-          # Forgejo Actions on, but no runner on hoseki (4 GB RAM). Workflows wait in
-          # the queue until a runner is registered somewhere else.
-          actions.ENABLED = true;
-          packages.ENABLED = false;
-
-          # No mail: password resets and notifications don't send.
-          mailer.ENABLED = false;
-        };
-      };
-
       # Landing page: link the template and assets from the store into the custom dir.
       # Forgejo caches templates, so restart it when either changes.
       systemd.tmpfiles.rules = [
@@ -96,14 +49,58 @@ in
 
       networking.firewall.allowedTCPPorts = [ sshPort ];
 
-      services.traefik.dynamicConfigOptions.http = {
-        services.forgejo.loadBalancer.servers = [
-          { url = "http://${srv.HTTP_ADDR}:${toString srv.HTTP_PORT}"; }
-        ];
-        routers.forgejo = {
-          entryPoints = [ "websecure" ];
-          service = "forgejo";
-          rule = "Host(`${domain}`)";
+      services = {
+        postgresqlBackup = {
+          enable = true;
+          databases = [ "forgejo" ];
+        };
+
+        forgejo = {
+          enable = true;
+          # Default package (forgejo-lts): the long-term-support line, for a server that
+          # isn't updated often. Switch to pkgs.forgejo for the latest release.
+
+          database.type = "postgres";
+          lfs.enable = true;
+
+          settings = {
+            server = {
+              DOMAIN = domain;
+              ROOT_URL = "https://${domain}/";
+              HTTP_ADDR = "127.0.0.1";
+              HTTP_PORT = 3000;
+
+              # Built-in SSH server instead of sharing the system sshd.
+              START_SSH_SERVER = true;
+              SSH_DOMAIN = domain;
+              SSH_PORT = sshPort;
+              SSH_LISTEN_PORT = sshPort;
+              # Clone URLs say git@ instead of the service user (forgejo@).
+              BUILTIN_SSH_SERVER_USER = "git";
+            };
+
+            service.DISABLE_REGISTRATION = true;
+            session.COOKIE_SECURE = true;
+
+            # Forgejo Actions on, but no runner on hoseki (4 GB RAM). Workflows wait in
+            # the queue until a runner is registered somewhere else.
+            actions.ENABLED = true;
+            packages.ENABLED = false;
+
+            # No mail: password resets and notifications don't send.
+            mailer.ENABLED = false;
+          };
+        };
+
+        traefik.dynamicConfigOptions.http = {
+          services.forgejo.loadBalancer.servers = [
+            { url = "http://${srv.HTTP_ADDR}:${toString srv.HTTP_PORT}"; }
+          ];
+          routers.forgejo = {
+            entryPoints = [ "websecure" ];
+            service = "forgejo";
+            rule = "Host(`${domain}`)";
+          };
         };
       };
     };

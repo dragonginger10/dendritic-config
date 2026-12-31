@@ -75,6 +75,10 @@ All commands run from the repo root.
    ssh -T -p 2222 git@git.dragonslibrary.xyz   # after adding your key in the web UI
    ```
    Git over SSH uses Forgejo's own SSH server on port 2222, not the system sshd on 22.
+   Backups are `/var/lib/forgejo` (repos, LFS, attachments, keys) and a nightly `pg_dump` in
+   `/var/backup/postgresql`. To restore: stop `forgejo`, restore both from restic,
+   `sudo -u postgres dropdb forgejo`, then
+   `zcat /var/backup/postgresql/forgejo.sql.gz | sudo -u postgres psql` and start `forgejo`.
 9. **Authelia** (`auth.dragonslibrary.xyz`, single sign-on). The module stays off until
    `users.age` exists, so make the secrets first, in the devshell with the YubiKey:
    ```sh
