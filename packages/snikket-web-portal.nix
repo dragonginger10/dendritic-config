@@ -14,11 +14,24 @@ let
   # asyncio.tasks._current_tasks, which Python 3.14 no longer reads, so
   # asyncio.current_task() returns None and Hypercorn dies on startup with
   # "Timeout should be used inside a task". Upstream's image runs 3.11.
-  python3Packages = python313Packages;
+  # quart-flask-patch imports quart.ctx.RequestContext, which Quart 0.23 removed.
+  python3Packages = python313Packages.override {
+    overrides = _: prev: {
+      quart = prev.quart.overridePythonAttrs (old: rec {
+        version = "0.22.0";
+        src = prev.fetchPypi {
+          pname = "quart";
+          inherit version;
+          hash = "sha256-a6Vnuyng6mb3wKApfCtiJbtTHjfb+bddv0puFxPEyTQ=";
+        };
+        doCheck = false;
+      });
+    };
+  };
 in
 python3Packages.buildPythonApplication (finalAttrs: {
   pname = "snikket-web-portal";
-  version = "stable.20260611.1-unstable-2026-12-04";
+  version = "stable.20261222-unstable-2026-12-04";
   # No packaging metadata upstream: the Docker image copies the source tree.
   pyproject = false;
 

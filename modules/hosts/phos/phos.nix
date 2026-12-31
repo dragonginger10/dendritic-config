@@ -26,6 +26,7 @@
         sillytavern
         chat
         dev
+        forgejo-runner
         gaming
         gramps
         media

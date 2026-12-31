@@ -877,7 +877,29 @@
         "terranix": "terranix",
         "treefmt-nix": "treefmt-nix_2",
         "wrappers": "wrappers",
+        "yapfast": "yapfast",
         "zen": "zen"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "yapfast",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795860178,
+        "narHash": "sha256-ohgonNy3+RvquNpQVDOiI7lanO246mw1qZ/RaBIXUFE=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "f88aa8dea8f4136a0897fd7baddb3a07481f29f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     },
     "stylix": {
@@ -1124,6 +1146,28 @@
       "original": {
         "owner": "BirdeeHub",
         "repo": "nix-wrapper-modules",
+        "type": "github"
+      }
+    },
+    "yapfast": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1797031280,
+        "narHash": "sha256-9/qgdT8RQFEbWU3BeXlGO7OG4GCQ7CdPfrRyuXnuQaQ=",
+        "owner": "yapfast",
+        "repo": "yapfast",
+        "rev": "584d363ef3c9ee1a756baf487881315575add675",
+        "type": "github"
+      },
+      "original": {
+        "owner": "yapfast",
+        "repo": "yapfast",
+        "rev": "584d363ef3c9ee1a756baf487881315575add675",
         "type": "github"
       }
     },

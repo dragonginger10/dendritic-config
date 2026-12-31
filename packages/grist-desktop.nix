@@ -9,10 +9,10 @@
 
 let
   pname = "grist";
-  version = "0.3.18";
+  version = "0.3.19";
   src = fetchurl {
     url = "https://github.com/gristlabs/grist-desktop/releases/download/v${version}/grist-desktop-${version}-linux-x86_64.AppImage";
-    hash = "sha256-6JfacO4EVy6O4erDtb0YV5Y4wB5c4lYuAbnZ7emj/uQ=";
+    hash = "sha256-FJEMxWpqcObHfad2mnTWO0DGjPe0Qsg8Ad2bf/EsDKY=";
   };
 
   wrapped = appimageTools.wrapType2 {

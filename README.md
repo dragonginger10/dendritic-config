@@ -14,6 +14,7 @@ My NixOS and Home-Manager configuration monorepo. Covers a Wayland-first desktop
 | Dictation | asryx (Mod+A) |
 | Networking | Tailscale, Syncthing |
 | Dev tooling | Claude Code, opencode, devenv, lazygit, gh, fj (Forgejo CLI), project templates via `dvt` |
+| CI | Forgejo Actions runner (Podman containers) on phos |
 | Server | Traefik, Immich, Snikket, Forgejo, Authelia SSO, Miniflux, changedetection.io, Gramps Web, restic backups, fail2ban, agenix secrets, terranix-provisioned Linode |
 | Custom packages | Small apps and themes in `packages/` |
 
@@ -96,7 +97,7 @@ pkgs https://github.com/owner/repo  # someone else's flake; add #host to pick on
 
 | Host | Type | DE / Compositor | Notable extras |
 |------|------|-----------------|----------------|
-| phos | Desktop | Niri + Noctalia (Wayland) | Gaming, GPU Screen Recorder, Claude Code, Tailscale, Gramps |
+| phos | Desktop | Niri + Noctalia (Wayland) | Gaming, GPU Screen Recorder, Claude Code, Tailscale, Gramps, Forgejo Actions runner |
 | wonderland | Laptop | COSMIC | Slack, no gaming modules |
 | hoseki | Linode VPS | headless | Public homelab on `*.dragonslibrary.xyz`. Services and deploy steps: [its README](modules/hosts/hoseki/README.md) |
 | mini | VM | LXQT + LightDM | Minimal config for testing (disabled) |
