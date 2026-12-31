@@ -22,11 +22,11 @@ let
   sources = {
     x86_64-linux = {
       arch = "x86_64";
-      hash = "sha256-DF6Qh37aKhdFANvgLzezWwxedxp+YJGbPrQstRf9foQ=";
+      hash = "sha256-z47YQkt6a/KEJcNGS6n01MAFvQo8QkoU32Euzg4oh4o=";
     };
     aarch64-linux = {
       arch = "arm64";
-      hash = "sha256-aKDdCfQ4buijnEEghX4BX8lK+hgwypg0G7eg+ylLIkk=";
+      hash = "sha256-rUvL5P4S5lygRrDSDz7g2mBxxxScmkZs8WJtqRM5cag=";
     };
   };
   source =
@@ -35,7 +35,7 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "blood";
-  version = "0.0.25";
+  version = "0.0.27";
   __structuredAttrs = true;
   strictDeps = true;
 

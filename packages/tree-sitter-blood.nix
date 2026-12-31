@@ -18,7 +18,7 @@ tree-sitter.buildGrammar {
     repo = "blood";
     tag = "v${blood.version}";
     sparseCheckout = [ "editors" ];
-    hash = "sha256-BCohpDGDDlI/e0YtvX83h6AU2NDDMIO3tnyLo23thaU=";
+    hash = "sha256-Pk3ifejQE8wE9R2pqDJzUcRyTcSlEpMfG0c3ISvHqwA=";
   };
   location = "editors/tree-sitter";
   generate = true;
