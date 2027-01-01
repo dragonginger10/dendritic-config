@@ -22,8 +22,8 @@
         eldritch-cursors
 
         asryx
-        ai
-        sillytavern
+        gpu
+        memory
         chat
         dev
         forgejo-runner
