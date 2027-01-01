@@ -85,7 +85,7 @@ stdenv.mkDerivation (finalAttrs: {
 Guidance that matters:
 - **Use `finalAttrs`, not `rec`** — `rec` breaks `overrideAttrs`.
 - **Let the setup hooks do the work.** With `cmake` + `ninja` in `nativeBuildInputs`, configure and build happen automatically; pass options via `cmakeFlags` (`lib.cmakeBool "X" false`). Overriding `buildPhase` silently drops `cmakeFlags` and is the usual cause of "nothing got compiled". Usually only `installPhase` needs writing, and only when upstream has no `install()` rules. Always keep `runHook preX` / `runHook postX`.
-- **Use the right builder**: `buildGoModule`, `rustPlatform.buildRustPackage`, `python3Packages.buildPythonApplication` (with `pyproject = true` + `build-system`), `buildNpmPackage`, `appimageTools.wrapType2` (see `packages/antra.nix`, `packages/grist-desktop.nix`), `dpkg` + `autoPatchelfHook` for .debs (see `packages/claude.nix`), `stdenvNoCC` for pure data/themes.
+- **Use the right builder**: `buildGoModule`, `rustPlatform.buildRustPackage`, `python3Packages.buildPythonApplication` (with `pyproject = true` + `build-system`), `buildNpmPackage`, `appimageTools.wrapType2` (see `packages/antra.nix`), `dpkg` + `autoPatchelfHook` for .debs (see `packages/claude.nix`), `stdenvNoCC` for pure data/themes.
 - **No unused inputs**, no leftover template comments or TODOs.
 
 ## 4. Patch upstream's assumptions

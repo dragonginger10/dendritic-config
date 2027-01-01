@@ -11,7 +11,6 @@
         wl-clipboard
         newsflash
         local.antra
-        local.grist-desktop
       ];
 
       programs = {
