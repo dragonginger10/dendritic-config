@@ -22,6 +22,8 @@
         eldritch-cursors
 
         asryx
+        gpu
+        memory
         sillytavern
         chat
         dev
