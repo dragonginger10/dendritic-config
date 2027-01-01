@@ -22,7 +22,6 @@
         eldritch-cursors
 
         asryx
-        ai
         sillytavern
         chat
         dev
