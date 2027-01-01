@@ -24,7 +24,6 @@
         asryx
         gpu
         memory
-        sillytavern
         chat
         dev
         forgejo-runner
