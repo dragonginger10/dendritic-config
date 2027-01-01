@@ -1,7 +1,7 @@
 # hoseki
 
 Linode VPS (us-central) running Traefik, Immich, Snikket, Forgejo, Authelia, Miniflux,
-changedetection.io, Gramps Web, SpaceTraders Command Center, Tangled (knot and PDS), restic backups and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
+changedetection.io, Gramps Web, SpaceTraders Command Center, Grist, Tangled (knot and PDS), restic backups and fail2ban behind `*.dragonslibrary.xyz`. Infra is terranix/OpenTofu; the OS is this flake.
 
 | File | What it is |
 |------|-----------|
@@ -221,6 +221,16 @@ All commands run from the repo root.
     `ssh://git@knot.dragonslibrary.xyz:2223/...`. The knot's public contact address is
     `admin@dragonslibrary.xyz`, which needs a mailbox or a forward to reach you. The PDS sends no
     mail: codes it would mail are in `journalctl -u bluesky-pds`.
+
+16. **Grist** (`sheets.dragonslibrary.xyz`, spreadsheets that work like a database). Make its
+    secrets (session key and the client secret for Authelia), rekey, deploy:
+    ```sh
+    agenix generate && agenix rekey -a && git add modules/services .secrets/hoseki
+    ```
+    Open the site and sign in through Authelia. Only Authelia's `admins` group gets in. The
+    admin is `GRIST_DEFAULT_EMAIL` in `services/server/grist/grist.nix`, which must match the
+    email in Authelia's users file. To bring over a document from Grist Desktop, use
+    Add New → Import document and pick its `.grist` file.
 
 ## Day-to-day
 
