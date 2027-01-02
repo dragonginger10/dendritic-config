@@ -13,7 +13,18 @@ in
   # State is SQLite files under /var/lib/private/grist-core; the backup module stops Grist
   # while restic copies them.
   flake.modules.nixos.grist =
-    { config, lib, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      # Node 25 removed SlowBuffer, which Grist's jsonwebtoken dependency still uses, so
+      # Grist crashes at startup on nixpkgs' default Node. Keep it on 24 LTS until Grist
+      # runs on the default, then drop this, `package`, `path` and `ExecStart` below.
+      nodejs = pkgs.nodejs_24;
+    in
     lib.mkIf (config.preferences.authelia.enable or false) {
       # An env file with GRIST_SESSION_SECRET, made by `agenix generate`.
       secrets.grist-session = {
@@ -28,6 +39,12 @@ in
 
       services.grist = {
         enable = true;
+        # Yarn runs install scripts with its own Node, and native modules must match ours.
+        package = pkgs.grist-core.override {
+          inherit nodejs;
+          yarn = pkgs.yarn.override { inherit nodejs; };
+          node-gyp = pkgs.node-gyp.override { inherit nodejs; };
+        };
         environmentFiles = [ config.secrets.grist-session.path ];
         environment = {
           PORT = toString port;
@@ -47,10 +64,15 @@ in
         };
       };
 
-      systemd.services.grist-core.serviceConfig = {
-        # Grist exits when it can't reach its login provider; don't hammer it.
-        RestartSec = 10;
-        MemoryMax = "1G";
+      systemd.services.grist-core = {
+        path = lib.mkBefore [ nodejs ];
+        serviceConfig = {
+          # The upstream module hardcodes pkgs.nodejs here.
+          ExecStart = lib.mkForce "${lib.getExe nodejs} ${config.services.grist.package}/grist-core/_build/stubs/app/server/server.js";
+          # Grist exits when it can't reach its login provider; don't hammer it.
+          RestartSec = 10;
+          MemoryMax = "1G";
+        };
       };
 
       services.traefik.dynamicConfigOptions.http = {
